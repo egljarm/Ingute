@@ -1,0 +1,11 @@
+.DS_Store
+build/
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+Modeliai/*.onnx
+Modeliai/*.data
+Modeliai/*.zip
+Frameworks/
+Bandymai/

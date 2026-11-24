@@ -1,0 +1,283 @@
+// Ingutė iOS — visas balsas: tekstas → tarimas → trumpi gabalai → garsas.
+// Naudojamas ir garso plėtinyje (VoiceOver), ir programoje.
+//
+// Robertas & Claude, 2026. GPL-3.0.
+
+import Foundation
+import IngutesSinteze
+import IngutesTarimas
+import IngutesTekstas
+
+public final class IngutesBalsas {
+    /// Balso ID, kurį plėtinys perduoda „iOS“.
+    public static let teikejoBalsoID = "lt.eglej.ingute"
+    /// „iOS“ programoms grąžina plėtinio Bundle ID ir balso ID junginį.
+    public static let sistemosBalsoID = "lt.eglej.ingute20261122.balsas." + teikejoBalsoID
+    public static let modelioFailas = "lt_LT-ingute-medium.onnx"
+    public static let konfigoFailas = "lt_LT-ingute-medium.onnx.json"
+
+    public let sinteze: IngutesSinteze
+    public let tarimas: LithuanianPhonemizer
+    public var sampleRate: Int { sinteze.konfigas.sampleRate }
+
+    /// Tylos tarp gabalų (sekundėmis): po sakinio galo ir tarp to paties sakinio gabalų.
+    public var pauzePoSakinio: Double = 0.35
+    public var pauzeTarpGabalu: Double = 0.12
+    public var tolygesnisSkaitymas = false
+    /// Užtildyti modelio įkvėpimus pauzėse ir gabalų kraštuose (žr. Kvepavimas.swift).
+    public var salintiKvepavimus = true
+    /// Tyla po gabalo, kuris baigiasi kableliu (apkarpius kraštus, modelio pauzė dingsta).
+    public var pauzePoKablelio: Double = 0.12
+    /// Užrašus be taško gale skaidyti ties kableliais (žr. uzrasoDalys).
+    public var skaidytiUzrasusTiesKableliais = false
+    /// Sustiprinti tylų galinį k, t, p (žr. Kvepavimas.sustiprinkGalinįPriebalsį).
+    public var aiskusGalinisPriebalsis = true
+    /// Vieno žodžio frazėje kirčiuotą a, e atvirame skiemenyje pažymėti ilgu (žr. ilgasKirciuotasBalsis).
+    public var ilgintiVienoZodzioBalsi = true
+    /// Per aukštai pasakytus gabalus nuleisti iki įprasto aukščio (žr. Aukstis.swift).
+    public var lygintiAuksti = false
+    /// Ingutės įprastas balso aukštis (Hz), pagal kurį lyginama.
+    public var iprastasAukstis: Double = 180
+
+    /// - Parameter modeliuKatalogas: katalogas su `lt_LT-ingute-medium.onnx`, `.onnx.data` ir `.onnx.json`.
+    public init(modeliuKatalogas: URL, gijos: Int = 1, tarimoPataisos: Bool = true) throws {
+        // Modelis (ONNX sesija) ir tarimas (eSpeak + kirčių žodynas) nepriklauso vienas nuo kito,
+        // todėl kraunami kartu: pabudęs balsas prakalba greičiau.
+        var sintezesRez: Result<IngutesSinteze, Error>?
+        var tarimoRez: Result<LithuanianPhonemizer, Error>?
+        DispatchQueue.concurrentPerform(iterations: 2) { i in
+            if i == 0 {
+                sintezesRez = Result {
+                    try IngutesSinteze(
+                        modelURL: modeliuKatalogas.appendingPathComponent(Self.modelioFailas),
+                        configURL: modeliuKatalogas.appendingPathComponent(Self.konfigoFailas),
+                        gijos: gijos)
+                }
+            } else {
+                tarimoRez = Result { try LithuanianPhonemizer(useOverrides: tarimoPataisos) }
+            }
+        }
+        sinteze = try sintezesRez!.get()
+        tarimas = try tarimoRez!.get()
+    }
+
+    public typealias Atsaukimas = IngutesAtsaukimas
+
+    public struct Gabalas {
+        public let fonemos: [String]
+        public let sakinioGalas: Bool
+
+        public init(fonemos: [String], sakinioGalas: Bool) {
+            self.fonemos = fonemos
+            self.sakinioGalas = sakinioGalas
+        }
+    }
+
+    /// Tekstas (ar SSML) → gabalai, kiekvienas ne daugiau `maksID` modelio id.
+    /// `maksPirmoID` riboja tik pirmą viso teksto gabalą, kad garsas prasidėtų greičiau.
+    public func gabalai(_ tekstas: String, maksID: Int = 100, maksPirmoID: Int? = nil) -> [Gabalas] {
+        var rez: [Gabalas] = []
+        for var sakinys in tarimas.phonemize(SSML.paprastasTekstas(tekstas, islaikytiPastraipas: tolygesnisSkaitymas)) {
+            if ilgintiVienoZodzioBalsi { sakinys = Self.ilginkPavieniusZodzius(sakinys) }
+            let dalys = skaidytiUzrasusTiesKableliais ? Self.uzrasoDalys(sakinys) : [sakinys]
+            for (d, dalis) in dalys.enumerated() {
+                let g = Skaidymas.gabalai(dalis, maksID: maksID, maksPirmoID: rez.isEmpty ? maksPirmoID : nil,
+                                          vengtiTrumpuGabalu: tolygesnisSkaitymas)
+                for (i, f) in g.enumerated() {
+                    let galas = d == dalys.count - 1 && i == g.count - 1
+                    rez.append(Gabalas(fonemos: galas ? Self.suTaskuGale(f) : f, sakinioGalas: galas))
+                }
+            }
+        }
+        return rez
+    }
+
+    /// Žodis, kuris skamba kaip atskira frazė: vienintelis sakinyje („Nustatymai“) arba prieš kablelį
+    /// („Nustatymai, 1 pranešimas“ — taip VoiceOver skaito piktogramas). Jam ilginamas kirčiuotas a, e.
+    static func ilginkPavieniusZodzius(_ fonemos: [String]) -> [String] {
+        var zodziai: [[String]] = [[]]
+        for f in fonemos { if f == " " { zodziai.append([]) } else { zodziai[zodziai.count - 1].append(f) } }
+        let vienas = zodziai.count == 1
+        let rez = zodziai.map { z in vienas || z.last == "," ? ilgasKirciuotasBalsis(z) : z }
+        return Array(rez.joined(separator: [" "]))
+    }
+
+    /// Vienas žodis (VoiceOver'io užrašas „Nustatymai“): modelis jį ištaria suspaustai, ir kirčiuotas
+    /// „a“ ar „e“ atvirame skiemenyje sutrumpėja, nors sakinyje skamba ilgai. Pažymime jį ilgu (aː).
+    /// Eglė pasirinko ausimi (Bandymai/nustatymai_B).
+    static func ilgasKirciuotasBalsis(_ fonemos: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ"]
+        let balses: Set<String> = ["a", "e", "i", "o", "u", "ɑ", "ɐ", "ɔ", "ɛ", "ɪ", "ʊ", "æ", "ə"]
+        let modifikatoriai: Set<String> = ["ʲ", "\u{0329}"]
+        guard let k = fonemos.firstIndex(where: { kirciai.contains($0) }) else { return fonemos }
+        var i = k + 1
+        while i < fonemos.count, !balses.contains(fonemos[i]) {   // skiemens pradžios priebalsiai
+            if fonemos[i] == " " { return fonemos }
+            i += 1
+        }
+        guard i < fonemos.count, ["a", "e"].contains(fonemos[i]) else { return fonemos }
+        let po = i + 1
+        // Ne dvibalsis ir ne jau ilgas.
+        guard po < fonemos.count, !balses.contains(fonemos[po]), fonemos[po] != "ː" else { return fonemos }
+        // Atviras skiemuo: vienas priebalsis (su minkštumo ženklu), po jo — balsis.
+        var j = po + 1
+        while j < fonemos.count, modifikatoriai.contains(fonemos[j]) { j += 1 }
+        guard j < fonemos.count, balses.contains(fonemos[j]) else { return fonemos }
+        var rez = fonemos
+        rez.insert("ː", at: po)
+        return rez
+    }
+
+    /// Frazė be skyrybos ženklo gale (VoiceOver'io užrašai: „Negrybauk“) gauna tašką. Be jo modelis
+    /// žodį baigia neatleidęs galinio priebalsio — „negrybauk“ skambėdavo „negrybau“. Taškas
+    /// intonacijos nepakeičia (pamatuota: „Veiksmai“ ir „Veiksmai.“ krenta vienodai).
+    static func suTaskuGale(_ fonemos: [String]) -> [String] {
+        guard let paskutinis = fonemos.last(where: { $0 != " " }),
+              ![".", "!", "?", "…", ",", ":", ";"].contains(paskutinis) else { return fonemos }
+        return fonemos + ["."]
+    }
+
+    /// VoiceOver'io užrašai („Aplankas, Social Networking, 3 programos, 2 nauji elementai“)
+    /// baigiasi be taško. Ilgą tokį užrašą modelis skaito vienu kvėpu ir vis aukštesniu balsu
+    /// (pamatuota: mediana ~190 Hz vietoj ~177 Hz), todėl jį skaidome ties kableliais.
+    /// Labai trumpos dalys („Egle,“) prijungiamos prie kitos: vienas žodis kaip atskira frazė
+    /// prasideda per aukštai. Sakiniai su tašku, šauktuku ar klaustuku gale lieka sveiki.
+    static func uzrasoDalys(_ fonemos: [String]) -> [[String]] {
+        guard let galas = fonemos.last(where: { $0 != " " }), ![".", "!", "?", "…"].contains(galas),
+              fonemos.contains(",") else { return [fonemos] }
+        let minFonemu = 12
+        var dalys: [[String]] = []
+        var dabar: [String] = []
+        for (i, f) in fonemos.enumerated() {
+            if dabar.isEmpty && f == " " { continue }
+            dabar.append(f)
+            let kablelis = f == "," && i + 1 < fonemos.count && fonemos[i + 1] == " "
+            if kablelis && dabar.filter({ $0 != " " }).count >= minFonemu {
+                dalys.append(dabar)
+                dabar = []
+            }
+        }
+        if !dabar.isEmpty {
+            // Per trumpą pabaigą prijungiame prie ankstesnės dalies.
+            if dabar.filter({ $0 != " " }).count < minFonemu, !dalys.isEmpty {
+                dalys[dalys.count - 1] += [" "] + dabar
+            } else {
+                dalys.append(dabar)
+            }
+        }
+        return dalys
+    }
+
+    /// Vieno gabalo garsas (float32, mono, `sampleRate`) su tyla gale.
+    /// - Parameter tonas: balso aukštis (1 — įprastas; VoiceOver'io aukščio slankiklis), 0,7–1,4.
+    public func garsas(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil) throws -> [Float] {
+        let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
+        // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
+        let modelioGreitis = min(greitis, 1.4)
+        var y = try sinteze.sintezuok(
+            ids: sinteze.konfigas.ids(g.fonemos),
+            lengthScale: sinteze.konfigas.lengthScale / modelioGreitis,
+            noiseW: tolygesnisSkaitymas ? 0.45 : nil,
+            atsaukimas: atsaukimas)
+        if salintiKvepavimus {
+            Kvepavimas.pasalink(&y, fonemos: g.fonemos)
+        }
+        if g.sakinioGalas && aiskusGalinisPriebalsis {
+            Kvepavimas.sustiprinkGalinįPriebalsį(&y, fonemos: g.fonemos)
+        }
+        if tolygesnisSkaitymas {
+            // Apkarpome tik tylius frazės kraštus, palikdami atsargą priebalsiams.
+            let atsarga = sampleRate * 18 / 1_000
+            let riba = sampleRate * 120 / 1_000
+            if let pirma = y.firstIndex(where: { abs($0) > 0.004 }),
+               let paskutine = y.lastIndex(where: { abs($0) > 0.004 }) {
+                y.removeLast(min(riba, max(0, y.count - paskutine - 1 - atsarga)))
+                y.removeFirst(min(riba, max(0, pirma - atsarga)))
+            }
+        }
+        // Aukštis: slankiklio vertė ir, jei reikia, per aukšto gabalo nuleidimas iki įprasto.
+        // PSOLA: keičiasi tik virpėjimo dažnis, formantės ir trukmė lieka (žr. Aukstis.swift).
+        var kartai = Double(tonas.isFinite ? min(max(tonas, 0.7), 1.4) : 1)
+        let takelis = lygintiAuksti || abs(kartai - 1) > 0.01 ? Aukstis.takelis(y, sampleRate: sampleRate) : nil
+        if lygintiAuksti, let m = takelis?.mediana(sampleRate: sampleRate),
+           m > iprastasAukstis * pow(2, 0.5 / 12) {
+            kartai *= max(iprastasAukstis / m, pow(2, -3.0 / 12))
+        }
+        if abs(kartai - 1) > 0.01, let takelis {
+            y = Aukstis.psola(y, kartai: kartai, takelis: takelis)
+        }
+        if greitis > modelioGreitis {
+            y = sutrumpinkGarsa(y, greitis: Double(greitis / modelioGreitis))
+        }
+        let pauze = g.sakinioGalas ? pauzePoSakinio
+            : (g.fonemos.last == "," ? pauzePoKablelio : pauzeTarpGabalu)
+        let tyla = Int(Double(sampleRate) * pauze / Double(greitis))
+        y.append(contentsOf: repeatElement(0, count: tyla))
+        return y
+    }
+
+    /// WSOLA: sutrumpina trukmę perkeldama ir suliedama trumpas PCM atkarpas.
+    /// Kiekviena atkarpa išlieka pradinio dažnio, o paieška sulygina bangas sandūroje.
+    private func sutrumpinkGarsa(_ garsas: [Float], greitis: Double) -> [Float] {
+        let persidengimas = sampleRate * 12 / 1_000
+        let zingsnis = sampleRate * 20 / 1_000
+        let paieska = sampleRate * 8 / 1_000
+        // Veikia ir greičiui < 1 (ištempia) — to reikia, grąžinant trukmę po aukščio keitimo.
+        guard greitis.isFinite, greitis > 0, abs(greitis - 1) > 0.005 else { return garsas }
+        let ilgis = Int(Double(garsas.count) / greitis)
+        guard ilgis > zingsnis + persidengimas else { return garsas }
+
+        var rezultatas = Array(garsas.prefix(zingsnis + persidengimas))
+        rezultatas.reserveCapacity(ilgis)
+        var isvestis = zingsnis
+        while rezultatas.count < ilgis {
+            let pridedama = min(zingsnis + persidengimas, ilgis - isvestis)
+            let numatoma = Int(Double(isvestis) * greitis)
+            let paskutine = garsas.count - pridedama
+            let centras = min(numatoma, paskutine)
+            let pradzia = max(0, centras - paieska)
+            let pabaiga = min(paskutine, centras + paieska)
+            var parinkta = centras
+            var geriausias: Float = 0
+
+            // Normalizuota koreliacija sumažina sandūros spragtelėjimus.
+            for kandidatas in stride(from: pradzia, through: pabaiga, by: 2) {
+                var sandauga: Float = 0
+                var energija: Float = 0
+                for i in stride(from: 0, to: persidengimas, by: 4) {
+                    let meginys = garsas[kandidatas + i]
+                    sandauga += rezultatas[isvestis + i] * meginys
+                    energija += meginys * meginys
+                }
+                let balas = sandauga / max(energija.squareRoot(), 0.00001)
+                if balas > geriausias {
+                    geriausias = balas
+                    parinkta = kandidatas
+                }
+            }
+
+            for i in 0..<persidengimas {
+                let dalis = Float(i) / Float(persidengimas)
+                rezultatas[isvestis + i] = rezultatas[isvestis + i] * (1 - dalis)
+                    + garsas[parinkta + i] * dalis
+            }
+            rezultatas.append(contentsOf: garsas[(parinkta + persidengimas)..<(parinkta + pridedama)])
+            isvestis += zingsnis
+        }
+        return rezultatas
+    }
+
+    /// Pakeičia jau paruošto garso aukštį `kartai` kartų (PSOLA: formantės ir trukmė lieka).
+    public static func keiskAuksti(_ y: [Float], kartai: Double, sampleRate: Int) -> [Float] {
+        Aukstis.psola(y, kartai: kartai, takelis: Aukstis.takelis(y, sampleRate: sampleRate))
+    }
+
+    /// Visas tekstas iš karto (programai; plėtinys garsą gamina gabalais).
+    public func garsasVisam(_ tekstas: String) throws -> [Float] {
+        var y: [Float] = []
+        for g in gabalai(tekstas) {
+            y += try garsas(g)
+        }
+        return y
+    }
+}

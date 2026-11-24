@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.tsv -text
+*.txt -text
+*.jsonl -text
+*.json -text
+*.onnx binary
+*.data binary
+*.wav binary
+*.zip binary
+# espeak-ng data files have no extension; keep them byte-exact too
+Sources/IngutesTarimas/Data/espeak-ng-data/** binary

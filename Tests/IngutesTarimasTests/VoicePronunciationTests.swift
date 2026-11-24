@@ -1,0 +1,242 @@
+import XCTest
+@testable import IngutesTarimas
+
+final class VoicePronunciationTests: XCTestCase {
+    func testClockAndTens() throws {
+        let p = try Shared.phonemizer.get()
+        XCTAssertEqual(p.phonemize("19:42"), p.phonemize("19, 42"))
+        XCTAssertEqual(p.phonemize("09 : 05"), p.phonemize("09, 05"))
+        XCTAssertNotEqual(p.phonemize("19:42"), p.phonemize("1942"))
+        XCTAssertEqual(p.phonemize("50"), p.phonemize("penkiasdešimt"))
+        let fifty = p.phonemize("penkiasdešimt").flatMap { $0 }.joined()
+        XCTAssertTrue(p.phonemize("51").flatMap { $0 }.joined().hasPrefix(fifty + " "))
+        XCTAssertTrue(p.phonemize("1950").flatMap { $0 }.joined().contains("ˌpʲenʲkʲesdʲeɕimt"))
+        for number in ["40", "42", "50", "60", "70", "80", "90", "1942"] {
+            XCTAssertTrue(p.phonemize(number).flatMap { $0 }.joined().contains("sdʲeɕimt"), number)
+        }
+    }
+
+    func testSkaiciaiZodziais() {
+        XCTAssertEqual(Skaiciai.zodziais(0), "nulis")
+        XCTAssertEqual(Skaiciai.zodziais(5), "penki")
+        XCTAssertEqual(Skaiciai.zodziais(15), "penkiolika")
+        XCTAssertEqual(Skaiciai.zodziais(42), "keturiasdešimt du")
+        XCTAssertEqual(Skaiciai.zodziais(100), "šimtas")
+        XCTAssertEqual(Skaiciai.zodziais(305), "trys šimtai penki")
+        XCTAssertEqual(Skaiciai.zodziais(1000), "tūkstantis")
+        XCTAssertEqual(Skaiciai.zodziais(1950), "tūkstantis devyni šimtai penkiasdešimt")
+        XCTAssertEqual(Skaiciai.zodziais(2026), "du tūkstančiai dvidešimt šeši")
+        XCTAssertEqual(Skaiciai.zodziais(11_000), "vienuolika tūkstančių")
+        XCTAssertEqual(Skaiciai.zodziais(21_000), "dvidešimt vienas tūkstantis")
+        XCTAssertEqual(Skaiciai.zodziais(1_000_000), "milijonas")
+        XCTAssertEqual(Skaiciai.zodziais(3_000_005), "trys milijonai penki")
+        XCTAssertEqual(Skaiciai.tekstu("05"), "nulis penki")
+        XCTAssertEqual(Skaiciai.tekstu("37060012345"), "trys septyni nulis šeši nulis nulis vienas du trys keturi penki")
+        XCTAssertEqual(Skaiciai.isplesk("Turiu 5 obuolius."), "Turiu penki obuolius.")
+        XCTAssertEqual(Skaiciai.isplesk("3,5 kg"), "trys kablelis penki kg")
+        XCTAssertEqual(Skaiciai.isplesk("5-as"), "5-as")
+        XCTAssertEqual(Skaiciai.isplesk("A4"), "A keturi")
+        XCTAssertEqual(Skaiciai.isplesk("12345"), "vienas du trys keturi penki")
+        XCTAssertEqual(Skaiciai.isplesk("2026"), "du tūkstančiai dvidešimt šeši")
+        XCTAssertEqual(Skaiciai.isplesk("LT123456"), "LT vienas du trys keturi penki šeši")
+        XCTAssertEqual(Skaiciai.isplesk("LT12 3456"), "LT dvylika trys tūkstančiai keturi šimtai penkiasdešimt šeši")
+        XCTAssertEqual(Skaiciai.isplesk("LT12 3456 7890 1234 5678"),
+                       "LT vienas du trys keturi penki šeši septyni aštuoni devyni nulis vienas du trys keturi penki šeši septyni aštuoni")
+        XCTAssertEqual(Skaiciai.isplesk("Kortelė 1234 5678 9012 3456."),
+                       "Kortelė vienas du trys keturi penki šeši septyni aštuoni devyni nulis vienas du trys keturi penki šeši.")
+        XCTAssertEqual(Skaiciai.isplesk("1990 ir 2000"), "tūkstantis devyni šimtai devyniasdešimt ir du tūkstančiai")
+        XCTAssertEqual(Skaiciai.isplesk("iPhone15"), "iPhone15")
+    }
+
+    func testSkaitmenysTariamiKaipZodziai() throws {
+        let p = try Shared.phonemizer.get()
+        // „5“ turi skambėti kaip žodis „penki“ (žodynas: penkì), ne eSpeak'o „pʲenkˈɪ“.
+        XCTAssertEqual(p.phonemize("5"), p.phonemize("penki"))
+        XCTAssertEqual(p.phonemize("Turiu 5 obuolius."), p.phonemize("Turiu penki obuolius."))
+        XCTAssertFalse(p.phonemize("5").flatMap { $0 }.contains("ɪ"))
+    }
+
+    func testAngliskiZodziai() throws {
+        let p = try LithuanianPhonemizer()
+        XCTAssertGreaterThan(p.english.count, 200)
+        XCTAssertEqual(p.phonemize("Messenger"), p.phonemize("mesindžer"))
+        XCTAssertEqual(p.phonemize("Wi-Fi"), p.phonemize("vaifai"))
+        XCTAssertEqual(p.phonemize("iPhone'ui"), p.phonemize("aifonui"))
+        XCTAssertEqual(p.phonemize("Atsidaryk YouTube."), p.phonemize("Atsidaryk jutub."))
+        XCTAssertEqual(p.phonemize("labas"), try LithuanianPhonemizer(useOverrides: false).phonemize("labas"))
+        // Kiekvieno lietuviško užrašo balsių grupės sutampa su eSpeak IPA grupėmis — kirtis atsiduria ten, kur pažymėta.
+        var blogi: [String] = []
+        for spelling in Set(p.english.values) {
+            for word in spelling.split(separator: " ") {
+                let ipa = p.espeakWord(Array(String(word).unicodeScalars)).filter { !LithuanianPhonemizer.stressMarks.contains($0) }
+                if LithuanianPhonemizer.ipaVowelGroups(ipa).count != LithuanianPhonemizer.letterVowelGroups(String(word)).count {
+                    blogi.append("\(word) → \(String(String.UnicodeScalarView(ipa)))")
+                }
+            }
+        }
+        XCTAssertEqual(blogi, [], "balsių grupės nesutampa")
+    }
+
+    func testDidziosiosRaidesIrRaidziuAprasai() throws {
+        let p = try LithuanianPhonemizer()
+        XCTAssertEqual(p.phonemize("EGLĖ"), p.phonemize("eglė"))
+        XCTAssertEqual(p.phonemize("ŠIAIP aš"), p.phonemize("šiaip aš"))
+        XCTAssertEqual(p.phonemize("GPT"), p.phonemize("gė pė tė"))
+        XCTAssertEqual(p.phonemize("s su paukščiuku"), p.phonemize("š"))
+        XCTAssertEqual(p.phonemize("Z su paukščiuku"), p.phonemize("Ž"))
+        XCTAssertEqual(p.phonemize("e su tašku"), p.phonemize("ė"))
+        // Dekomponuota „š“ (s + ˇ) — kaip įprasta.
+        XCTAssertEqual(p.phonemize("s\u{030C}"), p.phonemize("š"))
+    }
+
+    func testSantrumposSuTasku() throws {
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("3 neperskaityti el. laiškai"), "3 neperskaityti laiškai")
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("naujas e. laiškas"), "naujas laiškas")
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("Rašykite el. paštu."), "Rašykite elektroniniu paštu.")
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("el. pašto adresas"), "elektroninio pašto adresas")
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("pvz. taip"), "pavyzdžiui taip")
+        XCTAssertEqual(LithuanianPhonemizer.dottedAbbreviations("obuoliai ir kt. Kitas"), "obuoliai ir kiti. Kitas")
+        let p = try LithuanianPhonemizer()
+        XCTAssertEqual(p.phonemize("Mail 3 neperskaityti el. laiškai").count, 1, "„el.“ neturi skaidyti sakinio")
+        XCTAssertEqual(p.phonemize("Aplankas „Social Networking“"), p.phonemize("Aplankas „soušial netvorking“"))
+    }
+
+    func testKeiksmazodziaiIrUzrasai() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
+        XCTAssertEqual(p.phonemize("zjbs"), p.phonemize("zajabys"))
+        XCTAssertEqual(p.phonemize("nx"), p.phonemize("nachui"))
+        XCTAssertTrue(ipa("blet").contains("eɑ"), ipa("blet"))      // ilgas e kaip „ę“ (eSpeak: tęsti → tʲeɑstʲi)
+        XCTAssertTrue(ipa("nachui").contains("aː"), ipa("nachui"))   // ilgas a
+        XCTAssertTrue(ipa("kurva").contains("uː"), ipa("kurva"))     // ilgas u
+        XCTAssertTrue(ipa("užrašai").hasSuffix("ˌʃai"), ipa("užrašai"))  // užrašaĩ
+        XCTAssertEqual(p.phonemize("px"), p.phonemize("pochui"))
+        XCTAssertEqual(p.phonemize("bbd"), p.phonemize("bybį dėjau"))
+        XCTAssertEqual(p.phonemize("čbb"), p.phonemize("čiulpk bybį"))
+        XCTAssertTrue(ipa("čiulpk").contains("ˋ"), ipa("čiulpk"))        // čiùlpk — trumpas u
+        XCTAssertTrue(ipa("dalbajobas").contains("ˈjoː") || ipa("dalbajobas").contains("ˈboː") || ipa("dalbajobas").contains("jˈo"), ipa("dalbajobas"))
+    }
+
+    func testLapkricio24Pataisos() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
+        // laikas ir nuliai
+        XCTAssertEqual(p.phonemize("00:00:000"), p.phonemize("nulis, nulis, nulis"))
+        XCTAssertEqual(p.phonemize("00:00::000"), p.phonemize("nulis, nulis, nulis"))
+        XCTAssertEqual(p.phonemize("12:30:15"), p.phonemize("dvylika, trisdešimt, penkiolika"))
+        XCTAssertEqual(p.phonemize("00:00"), p.phonemize("nulis, nulis"))
+        XCTAssertEqual(Skaiciai.isplesk("3-4"), "trys - keturi")
+        // valiutos ir ženklai
+        XCTAssertEqual(Skaiciai.isplesk("Kaina 5 €"), "Kaina penki eurai")
+        XCTAssertEqual(Skaiciai.isplesk("1€"), "vienas euras")
+        XCTAssertEqual(Skaiciai.isplesk("10 €"), "dešimt eurų")
+        XCTAssertEqual(Skaiciai.isplesk("12,50 €"), "dvylika eurų penkiasdešimt centų")
+        XCTAssertEqual(Skaiciai.isplesk("€ 3,00"), "trys eurai")
+        XCTAssertEqual(Skaiciai.isplesk("1 200 €"), "tūkstantis du šimtai eurų")
+        XCTAssertEqual(Skaiciai.isplesk("21 €"), "dvidešimt vienas euras")
+        XCTAssertEqual(Skaiciai.isplesk("Baterija 80 %"), "Baterija aštuoniasdešimt procentų")
+        XCTAssertEqual(Skaiciai.isplesk("3,5 %"), "trys kablelis penki procento")
+        XCTAssertEqual(Skaiciai.isplesk("20 °C"), "dvidešimt laipsnių")
+        XCTAssertEqual(Skaiciai.isplesk("2 $"), "du doleriai")
+        XCTAssertEqual(Skaiciai.isplesk("3,27 eur"), "trys eurai dvidešimt septyni centai")
+        XCTAssertEqual(Skaiciai.isplesk("Suma 15 EUR."), "Suma penkiolika eurų.")
+        XCTAssertEqual(Skaiciai.isplesk("EUR 1,01"), "vienas euras vienas centas")
+        XCTAssertEqual(Skaiciai.isplesk("5 Eur"), "penki eurai")
+        XCTAssertEqual(Skaiciai.isplesk("5 Eur. kainuoja"), "penki eurai kainuoja")
+        XCTAssertEqual(Skaiciai.isplesk("Europa"), "Europa")
+        XCTAssertEqual(Skaiciai.isplesk("3 eurai"), "trys eurai")
+        XCTAssertTrue(Skaiciai.isplesk("€").contains("euras"))
+        let pv = try LithuanianPhonemizer()
+        XCTAssertEqual(pv.phonemize("Kaina 5 €."), pv.phonemize("Kaina penki eurai."))
+        // telefono numeriai ir sumos
+        XCTAssertEqual(Skaiciai.isplesk("mobilusis, (0 604) 47 467"),
+                       "mobilusis, nulis, šeši nulis keturi, keturi septyni, keturi šeši septyni")
+        XCTAssertEqual(Skaiciai.isplesk("+370 (623) 45 435"),
+                       "plius trys septyni nulis, šeši du trys, keturi penki, keturi trys penki")
+        XCTAssertEqual(Skaiciai.isplesk("Skambink 8 600 12345."), "Skambink aštuoni, šeši nulis nulis, vienas du trys keturi penki.")
+        XCTAssertEqual(Skaiciai.isplesk("1 000 000 eurų"), "milijonas eurų")
+        XCTAssertEqual(Skaiciai.isplesk("12 500"), "dvylika tūkstančių penki šimtai")
+        XCTAssertEqual(Skaiciai.isplesk("Turiu 2 3 obuolius"), "Turiu du trys obuolius")
+        // santrumpos ir raidės
+        XCTAssertEqual(p.phonemize("VšĮ"), p.phonemize("vė eš į"))
+        XCTAssertEqual(p.phonemize("VŠĮ"), p.phonemize("vė eš į"))
+        XCTAssertEqual(p.phonemize("š"), p.phonemize("eš"))
+        XCTAssertEqual(p.phonemize("ŠMM"), p.phonemize("eš em em"))
+        XCTAssertEqual(p.phonemize("e su tašku viršuje"), p.phonemize("ė"))
+        XCTAssertEqual(p.phonemize("u su brūkšneliu viršuje"), p.phonemize("ū"))
+        // kirčiai
+        XCTAssertTrue(ipa("negrybauk").contains("ˈbau"), ipa("negrybauk"))
+        XCTAssertTrue(ipa("grybauja").contains("ˈbau"), ipa("grybauja"))
+        XCTAssertTrue(ipa("grybavimas").contains("ˌba"), ipa("grybavimas"))
+        XCTAssertTrue(ipa("perdarymas").hasPrefix("ˈpʲer"), ipa("perdarymas"))
+        XCTAssertTrue(ipa("kalvelis").contains("ˌvʲe"), ipa("kalvelis"))
+        XCTAssertEqual(p.phonemize("social"), p.phonemize("soušial"))
+        // Facebook: kirtis ant i (tvirtagalė), ir su galūne
+        XCTAssertTrue(ipa("Facebook").hasPrefix("ˌf"), ipa("Facebook"))
+        XCTAssertTrue(ipa("Facebook'e").hasPrefix("ˌf"), ipa("Facebook'e"))
+        XCTAssertTrue(ipa("facebooke").hasPrefix("ˌf"), ipa("facebooke"))
+        XCTAssertEqual(p.phonemize("modelis"), try LithuanianPhonemizer(useOverrides: false).phonemize("modelis"))
+    }
+
+    func testTarpas() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
+        XCTAssertEqual(ipa("Tarpas"), "ˌtaːrpas")
+        XCTAssertEqual(ipa("tarpą"), "ˌtaːrpaː")
+        XCTAssertTrue(ipa("tarp žodžių").hasPrefix("ˌtarp "), ipa("tarp žodžių"))   // prielinksnis — be ilgo a
+    }
+
+    func testIlgasNZodyjeAntrastes() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
+        XCTAssertTrue(ipa("Antraštės").hasPrefix("ˌanntr"), ipa("Antraštės"))
+        XCTAssertTrue(ipa("antras").hasPrefix("ˌanntr"), ipa("antras"))
+        XCTAssertFalse(ipa("antrasis").contains("nn"), ipa("antrasis"))   // kirtis kitur — neliečiama
+    }
+
+    func testKietasTPriesR() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
+        XCTAssertEqual(ipa("trys"), "ˈtrʲiːs")   // Eglės pasirinkimas ausimi (Bandymai/numeris_C)
+        XCTAssertFalse(ipa("trečias").contains("tʲr"), ipa("trečias"))
+        XCTAssertFalse(ipa("meistre").contains("tʲ"), ipa("meistre"))
+        XCTAssertTrue(ipa("traukinys").hasPrefix("tr"))
+    }
+
+    func testTiksliTarimoPataisa() throws {
+        let p = try LithuanianPhonemizer()
+        XCTAssertEqual(p.phonemize("Meistras").flatMap { $0 }.joined(), "ˈmʲeistras")
+        XCTAssertEqual(p.phonemize("Atvyksta meistras.").flatMap { $0 }.joined().contains("ˈmʲeistras."), true)
+        XCTAssertEqual(try LithuanianPhonemizer(useOverrides: false).phonemize("meistras").flatMap { $0 }.joined(), "ˈmʲeɪstras")
+    }
+
+    func testTrumpasKirtisNezinomiemsZodziams() throws {
+        let p = try LithuanianPhonemizer()
+        let meistriukas = p.phonemize("meistriukas").flatMap { $0 }.joined()
+        XCTAssertTrue(meistriukas.contains("ˋ"), meistriukas)
+        let pasuktukai = p.phonemize("pasuktukai").flatMap { $0 }.joined()
+        XCTAssertTrue(pasuktukai.contains("ˋtu"), pasuktukai)
+        XCTAssertTrue(p.phonemize("aplankas").flatMap { $0 }.joined().hasPrefix("ˌa"))
+    }
+
+    func testBundledAccentAndAbbreviationOverrides() throws {
+        let p = try LithuanianPhonemizer()
+        XCTAssertEqual(p.dictionary["vaikai"]?.group, 2)
+        XCTAssertEqual(p.dictionary["taika"]?.group, 2)
+        XCTAssertFalse(p.letters.isEmpty)
+        XCTAssertFalse(p.vocatives.isEmpty)
+        XCTAssertEqual(p.dictionary["kairėn"]?.group, 1)
+        XCTAssertEqual(p.dictionary["dešinėn"]?.group, 2)
+        XCTAssertEqual(p.dictionary["ukmergės"]?.group, 0)
+        XCTAssertEqual(p.phonemize("LRT"), p.phonemize("el er tė"))
+        XCTAssertEqual(p.phonemize("ES"), p.phonemize("e es"))
+        XCTAssertEqual(p.phonemize("VMI"), p.phonemize("vė em i"))
+        XCTAssertEqual(p.phonemize("lrt"), p.phonemize("el er tė"))
+        XCTAssertEqual(p.phonemize("lt"), p.phonemize("el tė"))
+        XCTAssertEqual(p.phonemize("LT"), p.phonemize("el tė"))
+        XCTAssertEqual(p.phonemize("BBC"), p.phonemize("bė bė cė"))
+        XCTAssertEqual(p.phonemize("ŽŪM"), p.phonemize("ž ū ilgoji em"))
+        XCTAssertEqual(p.phonemize("LABAS"), p.phonemize("labas"))
+        XCTAssertEqual(p.phonemize("BET kadangi"), p.phonemize("bet kadangi"))
+    }
+}

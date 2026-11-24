@@ -1,0 +1,596 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		038633045AA0AF9F36D9AA77 /* IngutesBalsas in Frameworks */ = {isa = PBXBuildFile; productRef = EC5BF77E4383B43E920B0014 /* IngutesBalsas */; };
+		248F6D604A02F84C8803F1F2 /* etalonas_000.f32 in Resources */ = {isa = PBXBuildFile; fileRef = 7DA4DB6F81B4A2A0EC5120FA /* etalonas_000.f32 */; };
+		739E7A42DF14F4A7A192F666 /* IngutesBalsasAU.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */; };
+		ADA59ED9051190992C7F50E1 /* IngutesBalsasExt.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B34ED627A9E8DD6B2C50D000 /* IngutesBalsas in Frameworks */ = {isa = PBXBuildFile; productRef = 3FDE732C7D4ADDEDCEDCC9A5 /* IngutesBalsas */; };
+		CA221BE013BE282EB3747BD0 /* Modeliai in Resources */ = {isa = PBXBuildFile; fileRef = B59E7BA2D02835551A1E9D03 /* Modeliai */; };
+		DD6223957532B94B63CC3DA3 /* IngutesBalsas in Frameworks */ = {isa = PBXBuildFile; productRef = 7109C043EA0327D03B040864 /* IngutesBalsas */; };
+		E6B2E454653B06E094562E2C /* IngutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 636869E8496B06A422FBF926 /* IngutesTests.swift */; };
+		FE85790400F59A8F4BC41273 /* IngutesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D032FEDE3DFCA42737BE43 /* IngutesApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		20CE11A52178D1C7BC88D3FE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 89A56AA9E55E90E1BEDD9C76 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B9240512AB68B66E3FF0BBB2;
+			remoteInfo = IngutesBalsasExt;
+		};
+		38AD536DA96AB3456045E3BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 89A56AA9E55E90E1BEDD9C76 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 45C96636EAA1933B94663755;
+			remoteInfo = Ingute;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A56D97852E97E421E54715D1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				ADA59ED9051190992C7F50E1 /* IngutesBalsasExt.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0AF81969BA4026753CAE9FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		19D032FEDE3DFCA42737BE43 /* IngutesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngutesApp.swift; sourceTree = "<group>"; };
+		2A583C89DDA04716C1864185 /* ingute-ios-programa */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ingute-ios-programa"; path = .; sourceTree = SOURCE_ROOT; };
+		636869E8496B06A422FBF926 /* IngutesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngutesTests.swift; sourceTree = "<group>"; };
+		7DA4DB6F81B4A2A0EC5120FA /* etalonas_000.f32 */ = {isa = PBXFileReference; path = etalonas_000.f32; sourceTree = "<group>"; };
+		7EB7708CBE135D21A1A886A5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		852B9DEACBE2E69D93497CE9 /* Ingute.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ingute.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngutesBalsasAU.swift; sourceTree = "<group>"; };
+		9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IngutesBalsasExt.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B59E7BA2D02835551A1E9D03 /* Modeliai */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Modeliai; sourceTree = SOURCE_ROOT; };
+		D2DD47EFF6EA7834C78E74E0 /* IngutesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IngutesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		01BD1596AC64CAAD8E9EA742 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				038633045AA0AF9F36D9AA77 /* IngutesBalsas in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C94F3C0D4A11129A185E6507 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD6223957532B94B63CC3DA3 /* IngutesBalsas in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5AC0815578E4D3D7C7B151A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B34ED627A9E8DD6B2C50D000 /* IngutesBalsas in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		11AF5B7A54421FD9EF4D7C1E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				852B9DEACBE2E69D93497CE9 /* Ingute.app */,
+				9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */,
+				D2DD47EFF6EA7834C78E74E0 /* IngutesTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		14AAC82FE4FD11FF3D2B2C7B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7EB7708CBE135D21A1A886A5 /* Info.plist */,
+				19D032FEDE3DFCA42737BE43 /* IngutesApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		17F6B583B3D2F931E039D8B5 /* AppTests */ = {
+			isa = PBXGroup;
+			children = (
+				7DA4DB6F81B4A2A0EC5120FA /* etalonas_000.f32 */,
+				636869E8496B06A422FBF926 /* IngutesTests.swift */,
+			);
+			path = AppTests;
+			sourceTree = "<group>";
+		};
+		3E422507B05BF074AE263297 /* Extension */ = {
+			isa = PBXGroup;
+			children = (
+				0AF81969BA4026753CAE9FCC /* Info.plist */,
+				9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */,
+			);
+			path = Extension;
+			sourceTree = "<group>";
+		};
+		4BEBB8EABE70CD7ABBC4CB06 = {
+			isa = PBXGroup;
+			children = (
+				B59E7BA2D02835551A1E9D03 /* Modeliai */,
+				14AAC82FE4FD11FF3D2B2C7B /* App */,
+				17F6B583B3D2F931E039D8B5 /* AppTests */,
+				3E422507B05BF074AE263297 /* Extension */,
+				F947B6511EA76C930BB1F2E2 /* Packages */,
+				11AF5B7A54421FD9EF4D7C1E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F947B6511EA76C930BB1F2E2 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				2A583C89DDA04716C1864185 /* ingute-ios-programa */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		45C96636EAA1933B94663755 /* Ingute */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 29C3BDFF248F519DD7790910 /* Build configuration list for PBXNativeTarget "Ingute" */;
+			buildPhases = (
+				5484201D5808C3B56279B8D1 /* Sources */,
+				E5AC0815578E4D3D7C7B151A /* Frameworks */,
+				A56D97852E97E421E54715D1 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CF7F4CE7E0C1ED1421F83BF1 /* PBXTargetDependency */,
+			);
+			name = Ingute;
+			packageProductDependencies = (
+				3FDE732C7D4ADDEDCEDCC9A5 /* IngutesBalsas */,
+			);
+			productName = Ingute;
+			productReference = 852B9DEACBE2E69D93497CE9 /* Ingute.app */;
+			productType = "com.apple.product-type.application";
+		};
+		60E47E1A7B2B2822B74A0BA8 /* IngutesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D8BC8C8BB02F534168EC964 /* Build configuration list for PBXNativeTarget "IngutesTests" */;
+			buildPhases = (
+				AD9C5CC69098B3AC252B373F /* Sources */,
+				49C6774469F307ED870CEE4B /* Resources */,
+				01BD1596AC64CAAD8E9EA742 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0B799F5686AB49CBA670B23D /* PBXTargetDependency */,
+			);
+			name = IngutesTests;
+			packageProductDependencies = (
+				EC5BF77E4383B43E920B0014 /* IngutesBalsas */,
+			);
+			productName = IngutesTests;
+			productReference = D2DD47EFF6EA7834C78E74E0 /* IngutesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B9240512AB68B66E3FF0BBB2 /* IngutesBalsasExt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 869223EFF09E7A42B0FB2D30 /* Build configuration list for PBXNativeTarget "IngutesBalsasExt" */;
+			buildPhases = (
+				E5BD0E21FE8D0AB69E92E8C2 /* Sources */,
+				2622F0C8A4013EEA0DB9C1E1 /* Resources */,
+				C94F3C0D4A11129A185E6507 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IngutesBalsasExt;
+			packageProductDependencies = (
+				7109C043EA0327D03B040864 /* IngutesBalsas */,
+			);
+			productName = IngutesBalsasExt;
+			productReference = 9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		89A56AA9E55E90E1BEDD9C76 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 25DBA6BDCE50FDA3DE7236FA /* Build configuration list for PBXProject "Ingute" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4BEBB8EABE70CD7ABBC4CB06;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				8E90619CA288DB9B3955B8ED /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 11AF5B7A54421FD9EF4D7C1E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				45C96636EAA1933B94663755 /* Ingute */,
+				B9240512AB68B66E3FF0BBB2 /* IngutesBalsasExt */,
+				60E47E1A7B2B2822B74A0BA8 /* IngutesTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2622F0C8A4013EEA0DB9C1E1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA221BE013BE282EB3747BD0 /* Modeliai in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		49C6774469F307ED870CEE4B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				248F6D604A02F84C8803F1F2 /* etalonas_000.f32 in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5484201D5808C3B56279B8D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE85790400F59A8F4BC41273 /* IngutesApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD9C5CC69098B3AC252B373F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6B2E454653B06E094562E2C /* IngutesTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5BD0E21FE8D0AB69E92E8C2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				739E7A42DF14F4A7A192F666 /* IngutesBalsasAU.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0B799F5686AB49CBA670B23D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 45C96636EAA1933B94663755 /* Ingute */;
+			targetProxy = 38AD536DA96AB3456045E3BA /* PBXContainerItemProxy */;
+		};
+		CF7F4CE7E0C1ED1421F83BF1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B9240512AB68B66E3FF0BBB2 /* IngutesBalsasExt */;
+			targetProxy = 20CE11A52178D1C7BC88D3FE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1AA581E8C0EAABFDB05F1854 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122.balsas;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1C40CB24638DCEA628E170AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 42;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2BBBBD48D339848F1944041B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		880812AD6EBB513F2C723819 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122.balsas;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		94AD25BC8A38A99F061E1AF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ingute.app/Ingute";
+			};
+			name = Debug;
+		};
+		9958A64D39B6568B3CD69618 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ingute.app/Ingute";
+			};
+			name = Release;
+		};
+		AC7A86522EE527D790ED2B4B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 42;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1ADC6E1B48217DEDF92789A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = lt.eglej.ingute20261122;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		25DBA6BDCE50FDA3DE7236FA /* Build configuration list for PBXProject "Ingute" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC7A86522EE527D790ED2B4B /* Debug */,
+				1C40CB24638DCEA628E170AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		29C3BDFF248F519DD7790910 /* Build configuration list for PBXNativeTarget "Ingute" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1ADC6E1B48217DEDF92789A /* Debug */,
+				2BBBBD48D339848F1944041B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7D8BC8C8BB02F534168EC964 /* Build configuration list for PBXNativeTarget "IngutesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				94AD25BC8A38A99F061E1AF2 /* Debug */,
+				9958A64D39B6568B3CD69618 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		869223EFF09E7A42B0FB2D30 /* Build configuration list for PBXNativeTarget "IngutesBalsasExt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AA581E8C0EAABFDB05F1854 /* Debug */,
+				880812AD6EBB513F2C723819 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		8E90619CA288DB9B3955B8ED /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3FDE732C7D4ADDEDCEDCC9A5 /* IngutesBalsas */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IngutesBalsas;
+		};
+		7109C043EA0327D03B040864 /* IngutesBalsas */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IngutesBalsas;
+		};
+		EC5BF77E4383B43E920B0014 /* IngutesBalsas */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IngutesBalsas;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 89A56AA9E55E90E1BEDD9C76 /* Project object */;
+}

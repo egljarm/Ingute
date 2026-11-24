@@ -1,0 +1,6 @@
+// The public espeak-ng API (espeak-ng commit 724808c, vendored unchanged;
+// GPL-3.0, see ../COPYING).
+module CEspeakNG {
+    header "espeak-ng/speak_lib.h"
+    export *
+}
