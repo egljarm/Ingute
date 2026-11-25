@@ -23,3 +23,62 @@ tarpams	ˌtaːrpams
 tarpus	ˌtaːrpus
 tarpais	ˌtaːrpais
 tarpuose	ˌtaːrpuose
+# pasivaikščioti, vaikščioti: ilgas kirčiuotas a (Bandymai/pasivaikscioti_C) — modelis kitaip girdisi kaip kirtis ant o.
+pasivaikščioti	pasiˈvaːikɕtɕʲoːtʲi
+pasivaikščiojimas	pasiˈvaːikɕtɕʲoːjɪmas
+pasivaikščiojimo	pasiˈvaːikɕtɕʲoːjɪmoː
+pasivaikščiojimui	pasiˈvaːikɕtɕʲoːjɪmui
+pasivaikščiojimą	pasiˈvaːikɕtɕʲoːjɪmaː
+pasivaikščiojimu	pasiˈvaːikɕtɕʲoːjɪmu
+pasivaikščiojimai	pasiˈvaːikɕtɕʲoːjɪmai
+pasivaikščiojimų	pasiˈvaːikɕtɕʲoːjɪmuː
+vaikščioti	ˈvaːikɕtɕʲoːtʲi
+vaikščioja	ˈvaːikɕtɕʲoːja
+vaikščiojau	ˈvaːikɕtɕʲoːjau
+vaikščiojo	ˈvaːikɕtɕʲoːjoː
+vaikščiojome	ˈvaːikɕtɕʲoːjoːmʲe
+vaikščiosiu	ˈvaːikɕtɕʲoːsʲu
+vaikščiojimas	ˈvaːikɕtɕʲoːjɪmas
+vaikščiodamas	ˈvaːikɕtɕʲoːdamas
+pavaikščioti	paˈvaːikɕtɕʲoːtʲi
+pasivaikščiojime	pasiˈvaːikɕtɕʲoːjɪmʲe
+vaikščiosime	ˈvaːikɕtɕʲoːsɪmʲe
+pasivaikščiojau	pasiˈvaːikɕtɕʲoːjau
+pasivaikščiojome	pasiˈvaːikɕtɕʲoːjoːmʲe
+pasivaikščiosime	pasiˈvaːikɕtɕʲoːsɪmʲe
+# išgir̃dote: žodyne kirtis buvo ant „do“.
+išgirdote	iɕˌɡirdoːtʲe
+neišgirdote	nʲeiɕˌɡirdoːtʲe
+# ìšvaizda: modelis kirtį traukia į „vai“ (išváizda). Eglė išsirinko F — „iš“ ir „vaizda“ atskirai
+# (Bandymai/isvaizda_F_atskirai_is). Visos formos kirčiuojamos ant „iš“ (1 kirčiuotė).
+išvaizda	ˋiʃ vaizda
+išvaizdos	ˋiʃ vaizdoːs
+išvaizdai	ˋiʃ vaizdai
+išvaizdą	ˋiʃ vaizdaː
+išvaizdoje	ˋiʃ vaizdoːje
+išvaizdų	ˋiʃ vaizduː
+išvaizdoms	ˋiʃ vaizdoːms
+išvaizdas	ˋiʃ vaizdas
+išvaizdomis	ˋiʃ vaizdoːmʲis
+išvaizdose	ˋiʃ vaizdoːse
+# 2026-11-25, testuotojai: raidžių vardai, kai raidė viena (rašant, skaitant po raidę). eSpeak „nosinė“
+# kirčiavo ant „si“ ir sulipdydavo su raide; Y skaitė „igrek“. g — „gie“ (Eglė išsirinko Bandymai/g_B).
+# Vienas „į“ — phonemize() (kaip žodis tai prielinksnis).
+ą	ˈaː ˈnoːsɪnʲee
+# ę: eSpeak „ea“ ir ilgi e skambėjo kaip ą; Eglė išsirinko trumpą e (Bandymai/e_nosine_E).
+ę	ˈe ˈnoːsɪnʲee
+ų	ˈuː ˈnoːsɪnʲee
+y	ˈiː ˋilɡoːji
+ū	ˈuː ˋilɡoːji
+g	ɡʲˈie
+# Viena r: „ˋer“ skambėjo kaip „ter“; Eglė išsirinko ˈer (Bandymai/r_B, 2026-11-25).
+r	ˈer
+# WhatsApp — „votsáp“, ilgas kirčiuotas a (Eglė, 2026-11-25). Anglų sąrašas jį verčia į „votsap“.
+votsap	votˈsaːp
+votsape	votˈsaːpʲe
+votsapo	votˈsaːpo
+votsapu	votˈsaːpu
+votsapą	votˈsaːpaː
+votsapui	votˈsaːpui
+# gi — minkšta g ir įtempta i: „ɡˈɪ“ vienas skambėjo kaip „gė“ (Eglė išsirinko Bandymai/gi_B, 2026-11-25).
+gi	ɡʲˈi

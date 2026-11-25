@@ -62,8 +62,7 @@ enum Skaiciai {
 
     /// Skaitmenų seka žodžiais: „05“ → „nulis penki“, „1950“ → „tūkstantis devyni šimtai penkiasdešimt“.
     static func tekstu(_ skaitmenys: Substring) -> String {
-        // „00“, „000“ (laikmačiai, laikas) — vienas „nulis“, ne keli.
-        if skaitmenys.count <= maksSkaitmenu, skaitmenys.allSatisfy({ $0 == "0" }) { return vienetai[0] }
+        // „00“, „000“ — tiek nulių, kiek parašyta (testuotojai, 2026-11-25; anksčiau buvo vienas).
         let poVienaSkaitmeni = skaitmenys.count > maksSkaitmenu || (skaitmenys.count > 1 && skaitmenys.hasPrefix("0"))
         if poVienaSkaitmeni || Int(skaitmenys) == nil {
             return skaitmenys.compactMap { $0.wholeNumberValue.map { vienetai[$0] } }.joined(separator: " ")
@@ -199,9 +198,102 @@ enum Skaiciai {
         return t
     }
 
+    // MARK: Minusas ir kelintiniai
+
+    // „-5“, „−12 °C“, „–3“ — minusas prieš skaičių (orai). Ne tarp skaičių („3-4“, datos) ir ne po raidės.
+    private static let minusas = try! NSRegularExpression(pattern: #"(?<![\p{L}\d\-−–])[\-−–](?=\d)"#)
+
+    // „60-ojo“, „5-asis“, „1990-ųjų“, „3-iosios“ — kelintinis: paskutinis žodis virsta kelintinio kamienu,
+    // galūnė prilipdoma. Tik žinomos galūnės: „5-ių“, „3-jų“ — kiekiniai (penkių, trijų), jų neliečiam.
+    private static let kelintinesGalunes = [
+        "asis", "oji", "ojo", "osios", "ajam", "ajai", "ąjį", "ąją", "uoju", "ąja", "ajame", "ojoje",
+        "ieji", "ųjų", "iesiems", "osioms", "uosius", "ąsias", "aisiais", "osiomis", "uosiuose", "osiose",
+        "as", "a", "o", "os", "ą", "ame", "oje", "am",
+        "iasis", "ioji", "iojo", "iosios", "iajam", "iajai", "iąjį", "iąją", "iuoju", "iąja", "iajame", "iojoje",
+        "ias", "ia", "io", "ios", "ią", "iame", "ioje",
+    ]
+    private static let kelintinis = try! NSRegularExpression(
+        pattern: #"(?<![\p{L}\d])(\d{1,4})\s?[\-–]\s?("# + kelintinesGalunes.sorted { $0.count > $1.count }.joined(separator: "|") + #")(?![\p{L}\d])"#)
+
+    private static let skaiciusPriesRaides = try! NSRegularExpression(
+        pattern: #"(?<![\p{L}\d])(\d+)(\p{L}{1,4})(?![\p{L}\d])"#)
+
+    static let kelintiniuKamienai: [String: String] = [
+        "vienas": "pirm", "du": "antr", "trys": "treči", "keturi": "ketvirt", "penki": "penkt", "šeši": "šešt",
+        "septyni": "septint", "aštuoni": "aštunt", "devyni": "devint", "dešimt": "dešimt",
+        "šimtas": "šimt", "šimtai": "šimt", "tūkstantis": "tūkstant", "tūkstančiai": "tūkstant",
+    ]
+
+    /// „60“ + „ojo“ → „šešiasdešimtojo“, „3“ + „iasis“ → „trečiasis“, „21“ + „ojo“ → „dvidešimt pirmojo“.
+    static func kelintinis(_ n: Int, _ galune: String) -> String? {
+        var zodziai = zodziais(n).components(separatedBy: " ")
+        guard let paskutinis = zodziai.last else { return nil }
+        var kamienas: String
+        if let k = kelintiniuKamienai[paskutinis] {
+            kamienas = k
+        } else if paskutinis.hasSuffix("lika") || paskutinis.hasSuffix("dešimt") {
+            kamienas = paskutinis.hasSuffix("lika") ? String(paskutinis.dropLast()) + "t" : paskutinis
+        } else {
+            return nil
+        }
+        var g = galune
+        if kamienas == "treči" && g.hasPrefix("ie") {
+            kamienas = "tret"                              // tretieji, tretiesiems
+        } else if kamienas.hasSuffix("i") {
+            if g.hasPrefix("i") { g.removeFirst() }       // treči + iasis → trečiasis
+        } else if g.hasPrefix("i") && !g.hasPrefix("ie") {
+            g.removeFirst()                                // penkt + iasis → penktasis
+        }
+        zodziai[zodziai.count - 1] = kamienas + g
+        return zodziai.joined(separator: " ")
+    }
+
+    // Data „2026-11-25“, „2026.11.25“, „2026/11/25“: tik metai 1900–2099, mėnuo 01–12, diena 01–31,
+    // kad telefono numeris niekada nebūtų palaikytas data. Anksčiau ją skaitė kaip telefoną po skaitmenį.
+    private static let data = try! NSRegularExpression(
+        pattern: #"(?<![\p{L}\d\-./+])((?:19|20)\d{2})([\-./])(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?![\p{L}\d]|[\-/]\d|\.\d)"#)
+    static let menesiai = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos",
+                           "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"]
+
+    /// „2026-11-25“ → „du tūkstančiai dvidešimt šeši, vienuolika, dvidešimt penki“: tik tai, kas
+    /// parašyta, be „metų“ ir mėnesio pavadinimo (Eglė, 2026-11-25). „03“ → „nulis trys“.
+    static func datosTekstas(_ metai: Substring, _ menuo: Substring, _ diena: Substring) -> String {
+        [tekstu(metai), tekstu(menuo), tekstu(diena)].joined(separator: ", ")
+    }
+
+    // VoiceOver pats pakeičia „-“ prieš skaičių žodžiu „minusas“ — sakome „minus“.
+    private static let minusasZodis = try! NSRegularExpression(pattern: #"(?<!\p{L})([Mm])inusas(?=\s*\d)"#)
+
     /// Tekste visus atskirus skaičius pakeičia žodžiais.
     static func isplesk(_ tekstas: String) -> String {
-        let tekstas = valiutos(tekstas)
+        var tekstas = tekstas
+        if tekstas.contains(where: \.isNumber) {
+            for m in data.matches(in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas)).reversed() {
+                guard let visa = Range(m.range, in: tekstas), let me = Range(m.range(at: 1), in: tekstas),
+                      let mn = Range(m.range(at: 3), in: tekstas), let dn = Range(m.range(at: 4), in: tekstas) else { continue }
+                tekstas.replaceSubrange(visa, with: datosTekstas(tekstas[me], tekstas[mn], tekstas[dn]))
+            }
+            tekstas = minusasZodis.stringByReplacingMatches(
+                in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas), withTemplate: "$1inus")
+            tekstas = minusas.stringByReplacingMatches(
+                in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas), withTemplate: "minus ")
+            for m in kelintinis.matches(in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas)).reversed() {
+                guard let visa = Range(m.range, in: tekstas), let sk = Range(m.range(at: 1), in: tekstas),
+                      let gal = Range(m.range(at: 2), in: tekstas), let n = Int(tekstas[sk]), n > 0,
+                      let zodis = kelintinis(n, String(tekstas[gal])) else { continue }
+                tekstas.replaceSubrange(visa, with: zodis)
+            }
+        }
+        if tekstas.contains(where: \.isNumber) {
+            // „60g“, „5G“ — skaičius ir raidės atskirai (raidės lieka kaip parašyta, vienetų neverčiam).
+            // Anksčiau tokį skaičių skaitė eSpeak ir sulipdydavo („šešiasdešimtg“).
+            for m in skaiciusPriesRaides.matches(in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas)).reversed() {
+                guard let r = Range(m.range(at: 2), in: tekstas),
+                      !kelintinesGalunes.contains(tekstas[r].lowercased()) else { continue }
+                tekstas.insert(" ", at: r.lowerBound)
+            }
+        }
+        tekstas = valiutos(tekstas)
         guard tekstas.contains(where: \.isNumber) else { return tekstas }
         var t = tekstas
         // 1. Sąskaitų ir kortelių numeriai.

@@ -88,20 +88,54 @@ public enum Kvepavimas {
         return r
     }
 
+    /// Kiekvieno kadro garsumas, dB (tie patys langai kaip `kadrai`).
+    public static func garsumas(_ y: [Float]) -> [Float] {
+        guard y.count >= langas else { return [] }
+        var r: [Float] = []
+        var f = 0
+        while f * zingsnis + langas <= y.count {
+            var e: Float = 0
+            for i in (f * zingsnis)..<(f * zingsnis + langas) { e += y[i] * y[i] }
+            r.append(10 * log10(max(e / Float(langas), 1e-10)))
+            f += 1
+        }
+        return r
+    }
+
+    /// Tikrai įkvėpimo garsumo triukšmas: k, t, p pliūpsniai garsesni (−24…−37 dB).
+    static let tikraiKvepavimoRiba: Float = -40
+
     /// Kur garse yra įkvėpimai: kadrų intervalai [pradžia, pabaiga).
-    public static func vietos(_ k: [Rusis], fonemos: [String]) -> [Range<Int>] {
+    /// - Parameter db: kadrų garsumas (`garsumas`); be jo — tik senosios taisyklės.
+    public static func vietos(_ k: [Rusis], fonemos: [String], db: [Float] = []) -> [Range<Int>] {
         var rez: [Range<Int>] = []
         guard !k.isEmpty else { return rez }
+        let tylus: (Range<Int>) -> Bool = { r in
+            db.count >= r.upperBound && r.allSatisfy { db[$0] <= tikraiKvepavimoRiba }
+        }
 
-        // Pradžia: viskas iki pirmo balsingo kadro, jei pirmas garsas balsingas.
+        // Pradžia: viskas iki pirmo balsingo kadro, jei pirmas garsas balsingas. Labai tylūs
+        // (≤ −40 dB) „balsingi“ kadrai — įkvėpimo murmėjimas, ne garsas.
+        let garsus: (Int) -> Bool = { db.count > $0 ? db[$0] > tikraiKvepavimoRiba : true }
         var pradziosGalas = 0
         let pirmasGarsas = krastinisGarsas(fonemos[...], galas: false)
-        if balsingas(pirmasGarsas), let pirmas = k.firstIndex(of: .balsingas), pirmas <= 30 {
+        if balsingas(pirmasGarsas), let pirmas = k.indices.first(where: { k[$0] == .balsingas && garsus($0) }), pirmas <= 30 {
+            // Viskas prieš pirmą tikrą balsingą kadrą (be 30 ms atsargos tyliai pradžiai: m, l, b).
             let pries = k[..<pirmas]
-            if pries.filter(triuksmingas).count >= 3 && !pries.contains(.snypscia) {
-                let iki = skardusSprogstamieji.contains(pirmasGarsas!) ? pirmas - palikti : pirmas
+            let triuksmo = pries.indices.filter { triuksmingas(k[$0]) || (k[$0] == .balsingas && !garsus($0)) }.count
+            let iki = !db.isEmpty || skardusSprogstamieji.contains(pirmasGarsas!) ? pirmas - palikti : pirmas
+            if (triuksmo >= 3 || !db.isEmpty) && !pries.contains(.snypscia) {
                 if iki >= 2 { rez.append(0..<iki) }
                 pradziosGalas = pirmas
+            }
+        } else if !db.isEmpty, let pirmasGarsas, !nelieciamiPradzioje.contains(pirmasGarsas),
+                  let l = (0..<min(k.count, 60)).first(where: { k[$0] == .snypscia || db[$0] > tikraiKvepavimoRiba }) {
+            // Gabalas prasideda bebalsiu (kad, tokie, su, pradeda): viskas prieš pirmą girdimą
+            // garsą (pliūpsnį ar šnypštimą) — įkvėpimas ar tyla; 20 ms atsargos priebalsiui.
+            let iki = l - 2
+            if iki >= 2 {
+                rez.append(0..<iki)
+                pradziosGalas = l
             }
         }
 
@@ -114,23 +148,39 @@ public enum Kvepavimas {
                 rez.append((paskutinis + 1)..<k.count)
                 galoPradzia = paskutinis + 1
             }
+        } else if !balsingas(krastinisGarsas(fonemos[...], galas: true)) {
+            // Baigiasi bebalsiu: įkvėpimas — tylus triukšmas pačiame gale po tylos.
+            var j = k.count
+            while j > 0 && k[j - 1] == .tyla { j -= 1 }
+            let iki = j
+            while j > 0 && triuksmingas(k[j - 1]) { j -= 1 }
+            var tylos = 0
+            while j - tylos > 0 && k[j - tylos - 1] == .tyla { tylos += 1 }
+            if iki - j >= 3, tylos >= 3, j > pradziosGalas, tylus(j..<iki) {
+                rez.append(j..<k.count)
+                galoPradzia = j
+            }
         }
 
-        // Vidus.
+        // Vidus. Jei po kokio nors pauzės ženklo žodis prasideda bebalsiu ar b, d, g, arba gabale
+        // yra žodžių iš h, ch, f, tylų triukšmą tarp −38 ir −40 dB paliekame (gali būti priebalsis);
+        // dar tylesnis (≤ −40 dB) — vis tiek įkvėpimas.
         var pauziu = 0
+        var visiBalsingi = true
         for (p, f) in fonemos.enumerated() where pauzesZenklai.contains(f) {
             pauziu += 1
             let kitas = krastinisGarsas(fonemos[(p + 1)...], galas: false)
-            guard balsingas(kitas), !skardusSprogstamieji.contains(kitas!) else { return rez }
+            if !balsingas(kitas) || skardusSprogstamieji.contains(kitas!) { visiBalsingi = false }
         }
         guard pauziu > 0 else { return rez }
         var zodzioPradzia = true
         for f in fonemos {
             if f == " " { zodzioPradzia = true; continue }
             if zenklai.contains(f) { continue }
-            if zodzioPradzia && nelieciamiPradzioje.contains(f) { return rez }
+            if zodzioPradzia && nelieciamiPradzioje.contains(f) { visiBalsingi = false }
             zodzioPradzia = false
         }
+        guard visiBalsingi || !db.isEmpty else { return rez }
         var kandidatai: [Range<Int>] = []
         var i = max(pradziosGalas, 1)
         while i < galoPradzia {
@@ -143,7 +193,9 @@ public enum Kvepavimas {
             // Įkvėpimas baigiasi tiesiai kito žodžio pradžia; jei po triukšmo vėl tyla,
             // tai greičiau žodžio galo priebalsio atpalaidavimas — neliečiame.
             let poJo = j < k.count ? k[j] : .tyla
-            if j - i >= minKadru && j - i <= maksKadru && poJo == .balsingas { kandidatai.append(i..<j) }
+            if j - i >= minKadru && j - i <= maksKadru && poJo == .balsingas && (visiBalsingi || tylus(i..<j)) {
+                kandidatai.append(i..<j)
+            }
             i = j + 1
         }
         rez += kandidatai.sorted { $0.count > $1.count }.prefix(pauziu)
@@ -194,7 +246,7 @@ public enum Kvepavimas {
     /// Pašalina įkvėpimus iš vieno gabalo garso.
     public static func pasalink(_ y: inout [Float], fonemos: [String]) {
         let k = kadrai(y)
-        for v in vietos(k, fonemos: fonemos) {
+        for v in vietos(k, fonemos: fonemos, db: garsumas(y)) {
             // Kadras f apima [f·10 ms, f·10 ms + 20 ms). Gale paliekame visą paskutinio
             // balsingo kadro langą, kad nenukirstume žodžio uodegos.
             let galas = v.upperBound >= k.count

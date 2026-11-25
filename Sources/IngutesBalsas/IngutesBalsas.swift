@@ -24,6 +24,16 @@ public final class IngutesBalsas {
     public var pauzePoSakinio: Double = 0.35
     public var pauzeTarpGabalu: Double = 0.12
     public var tolygesnisSkaitymas = false
+    /// Modelio atsitiktinumas (noise_scale, noise_w); nil — kaip modelio konfige (0,667 ir 0,8).
+    /// Su konfigo reikšmėmis tas pats žodis kas kartą skambėjo kitaip: vienas „r“ geras, kitas
+    /// švepluotas, „trys“ su suvalgyta r. Eglė klausė Bandymai/atsitiktinumas_A/B/C (2026-11-25)
+    /// ir išsirinko C — 0,2 ir 0,3: visi penki kartai vienodai geri.
+    public var triuksmas: Float? = 0.2
+    /// Iki kokio greičio greitina pats modelis; greičiau — sugeneruotas garsas suspaudžiamas (WSOLA).
+    public var maksModelioGreitis: Float = 2.0   // Eglė: Bandymai/75proc_C (ties 2,5 suspaudimas 1,79× kapojo žodžius)
+    /// Trukmių atsitiktinumas 0,3 (atsitiktinumas_C). Bandyta 0 (build 61–63) — s nebetirpo, bet
+    /// r po priebalsio ir viena r tapo per trumpos („antaštės“, „pocentai“); Eglė grąžino C (2026-11-25).
+    public var trukmiuTriuksmas: Float? = 0.3
     /// Užtildyti modelio įkvėpimus pauzėse ir gabalų kraštuose (žr. Kvepavimas.swift).
     public var salintiKvepavimus = true
     /// Tyla po gabalo, kuris baigiasi kableliu (apkarpius kraštus, modelio pauzė dingsta).
@@ -173,11 +183,12 @@ public final class IngutesBalsas {
     public func garsas(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil) throws -> [Float] {
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
-        let modelioGreitis = min(greitis, 1.4)
+        let modelioGreitis = min(greitis, maksModelioGreitis)
         var y = try sinteze.sintezuok(
             ids: sinteze.konfigas.ids(g.fonemos),
+            noiseScale: triuksmas,
             lengthScale: sinteze.konfigas.lengthScale / modelioGreitis,
-            noiseW: tolygesnisSkaitymas ? 0.45 : nil,
+            noiseW: trukmiuTriuksmas ?? (tolygesnisSkaitymas ? 0.45 : nil),
             atsaukimas: atsaukimas)
         if salintiKvepavimus {
             Kvepavimas.pasalink(&y, fonemos: g.fonemos)

@@ -9,3 +9,5 @@ Modeliai/*.data
 Modeliai/*.zip
 Frameworks/
 Bandymai/
+Modeliai/*/*.onnx
+Modeliai/*/*.data

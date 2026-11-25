@@ -22,12 +22,6 @@ final class Grotuvas: ObservableObject {
     private let eile = DispatchQueue(label: "ingute.programa", qos: .userInitiated)
     private var balsas: IngutesBalsas?
     private let sistema = AVSpeechSynthesizer()
-    #if INGUTE_COMPARE
-    @Published private(set) var matuojama = false
-    private let matuoklis = AVSpeechSynthesizer()
-    private var matavimoNr = 0
-    private var matavimai: [String] = []
-    #endif
 
     init() {
         variklis.attach(mazgas)
@@ -71,124 +65,6 @@ final class Grotuvas: ObservableObject {
         }
     }
 
-    #if INGUTE_COMPARE
-    @MainActor
-    func issaugokLietuviskusBalsus() {
-        let balsai = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.lowercased().split(separator: "-").first == "lt"
-                || $0.identifier == IngutesBalsas.sistemosBalsoID
-        }
-        let eilutes = balsai.map {
-            "\($0.name)\t\($0.language)\t\($0.quality.rawValue)\t\($0.identifier)"
-        }
-        do {
-            let katalogas = try FileManager.default.url(
-                for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let ataskaita = (["name\tlanguage\tquality\tidentifier"] + eilutes).joined(separator: "\n")
-            try ataskaita.write(to: katalogas.appendingPathComponent("LithuanianVoices21.tsv"),
-                                atomically: true, encoding: .utf8)
-            busena = "Lietuviškų balsų sąrašas išsaugotas. Rasta: \(balsai.count)."
-        } catch {
-            busena = "Nepavyko išsaugoti balsų sąrašo."
-        }
-    }
-
-    @MainActor
-    func palyginkBalsus() {
-        guard !matuojama else { return }
-        let balsai = AVSpeechSynthesisVoice.speechVoices()
-        let ingute = balsai.first { $0.identifier == IngutesBalsas.sistemosBalsoID }
-            ?? AVSpeechSynthesisVoice(identifier: IngutesBalsas.teikejoBalsoID)
-        let samanthos = balsai.filter {
-            $0.language == "en-US" && ($0.name.localizedCaseInsensitiveContains("Samantha")
-                || $0.identifier.localizedCaseInsensitiveContains("Samantha"))
-        }
-        guard let kitas = samanthos.first(where: { $0.quality == .default })
-                ?? samanthos.first ?? AVSpeechSynthesisVoice(language: "en-US") else {
-            busena = "Sistema neranda JAV anglų kalbos balso."
-            return
-        }
-        let frazes = ["Menu", "Safari", "Messages"]
-        let bandymas = frazes + Array(frazes.reversed())
-        let pasirinktiBalsai = [ingute, kitas].compactMap { $0 }
-        let uzklausos = bandymas.enumerated().flatMap { indeksas, tekstas in
-            pasirinktiBalsai.map { ($0, tekstas, indeksas + 1) }
-        }
-        matavimai = ["voice\tname\ttrial\tfirst_buffer_ms"]
-        matuojama = true
-        busena = "Matuoju balsų delsą…"
-        matuok(uzklausos, i: 0)
-    }
-
-    @MainActor
-    private func matuok(_ uzklausos: [(AVSpeechSynthesisVoice, String, Int)], i: Int) {
-        guard i < uzklausos.count else {
-            matuojama = false
-            let pavyko = matavimai.dropFirst().filter { !$0.hasSuffix("\ttimeout") }.count
-            busena = "Matavimas baigtas. Gauta \(pavyko) iš \(uzklausos.count) laikų."
-            return
-        }
-
-        let (balsas, fraze, eilNr) = uzklausos[i]
-        let u = AVSpeechUtterance(string: fraze)
-        u.voice = balsas
-        u.rate = AVSpeechUtteranceDefaultSpeechRate
-        matavimoNr += 1
-        let nr = matavimoNr
-        let pradzia = DispatchTime.now().uptimeNanoseconds
-        matuoklis.write(u) { [weak self] buferis in
-            let gauta = DispatchTime.now().uptimeNanoseconds
-            guard let pcm = buferis as? AVAudioPCMBuffer, Self.turiGarsa(pcm) else { return }
-            DispatchQueue.main.async {
-                guard let self, self.matavimoNr == nr else { return }
-                let ms = String(Double(gauta - pradzia) / 1_000_000)
-                self.uzbaikBandima(uzklausos, i: i, eilute: "\(balsas.identifier)\t\(balsas.name)\t\(eilNr)\t\(ms)")
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self, self.matavimoNr == nr else { return }
-            self.uzbaikBandima(uzklausos, i: i, eilute: "\(balsas.identifier)\t\(balsas.name)\t\(eilNr)\ttimeout")
-        }
-    }
-
-    private static func turiGarsa(_ buferis: AVAudioPCMBuffer) -> Bool {
-        let kadrai = Int(buferis.frameLength)
-        let zingsnis = buferis.stride
-        guard kadrai > 0 else { return false }
-        if let duomenys = buferis.floatChannelData?[0] {
-            return (0..<kadrai).contains { abs(duomenys[$0 * zingsnis]) > 0.002 }
-        }
-        if let duomenys = buferis.int16ChannelData?[0] {
-            return (0..<kadrai).contains { duomenys[$0 * zingsnis].magnitude > 65 }
-        }
-        if let duomenys = buferis.int32ChannelData?[0] {
-            return (0..<kadrai).contains { duomenys[$0 * zingsnis].magnitude > 4_294_967 }
-        }
-        return false
-    }
-
-    @MainActor
-    private func uzbaikBandima(_ uzklausos: [(AVSpeechSynthesisVoice, String, Int)], i: Int, eilute: String) {
-        matavimoNr += 1
-        matuoklis.stopSpeaking(at: .immediate)
-        matavimai.append(eilute)
-        do {
-            let katalogas = try FileManager.default.url(
-                for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            try matavimai.joined(separator: "\n").write(
-                to: katalogas.appendingPathComponent("InguteComparison19.tsv"), atomically: true, encoding: .utf8)
-        } catch {
-            matuojama = false
-            busena = "Nepavyko išsaugoti matavimų."
-            return
-        }
-        busena = "Palyginta \(i + 1) iš \(uzklausos.count)."
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-            self?.matuok(uzklausos, i: i + 1)
-        }
-    }
-    #endif
-
     func skaitykSistemosBalsu(_ tekstas: String) {
         guard let v = AVSpeechSynthesisVoice(identifier: IngutesBalsas.sistemosBalsoID)
                 ?? AVSpeechSynthesisVoice(identifier: IngutesBalsas.teikejoBalsoID) else {
@@ -217,11 +93,6 @@ struct PagrindinisLangas: View {
                         .accessibilityHint("Ingutė perskaitys šį tekstą")
                     Button("Klausyti sistemos balsu") { grotuvas.skaitykSistemosBalsu(tekstas) }
                         .accessibilityHint("Tekstą perskaitys sistema, pasirinkusi Ingutės balsą")
-                    #if INGUTE_COMPARE
-                    Button("Išsaugoti lietuviškų balsų sąrašą") { grotuvas.issaugokLietuviskusBalsus() }
-                    Button("Palyginti balsų delsą") { grotuvas.palyginkBalsus() }
-                        .disabled(grotuvas.matuojama)
-                    #endif
                     if !grotuvas.busena.isEmpty {
                         Text(grotuvas.busena)
                     }
@@ -229,9 +100,19 @@ struct PagrindinisLangas: View {
                 Section("Sistemos balsas") {
                     Text(sistemojeYra
                          ? "Ingutė įdiegta kaip iPhone sistemos balsas."
-                         : "Ingutės dar nėra sistemos balsų sąraše. Kartais reikia kelių sekundžių arba programą atidaryti dar kartą.")
-                    Text("Kaip įjungti: Nustatymai → Prieinamumas → Skaitomas turinys → Balsai → Lietuvių → Ingutė. VoiceOver'iui: Nustatymai → Prieinamumas → VoiceOver → Kalbėjimas → Balsas.")
+                         : "Ingutės dar nėra sistemos balsų sąraše. Palaukite kelias sekundes arba atidarykite programą dar kartą.")
                     Button("Tikrinti dar kartą") { tikrink() }
+                }
+                Section("Kaip įjungti Ingutę VoiceOver'iui") {
+                    Text("1. Atidarykite Nustatymai, tada Prieinamumas, tada VoiceOver.")
+                    Text("2. Pasirinkite Kalbėjimas, tada Balsas.")
+                    Text("3. Kalbų sąraše pasirinkite Lietuvių, tada Ingutė.")
+                    Text("4. Jei iPhone kalba anglų ir norite, kad VoiceOver skaitytų Ingute, skiltyje Kalbėjimas pagrindine kalba pasirinkite Lietuvių. Ingutė moka ir apie tūkstantį angliškų sąsajos žodžių.")
+                    Text("5. Patogu Ingutę įdėti į rotorių: Kalbėjimas, tada Rotoriaus kalbos, pridėkite Lietuvių.")
+                }
+                Section("Kaip įjungti Ingutę Skaitomam turiniui") {
+                    Text("Nustatymai, tada Prieinamumas, tada Skaitomas turinys, tada Balsai, tada Lietuvių, tada Ingutė.")
+                    Text("Ingutę taip pat mato kitos skaitymo programos, pavyzdžiui Voice Dream Reader ir BookFusion.")
                 }
                 Section {
                     NavigationLink("Apie ir licencijos") { ApieLangas() }
@@ -254,18 +135,43 @@ struct PagrindinisLangas: View {
 
 struct ApieLangas: View {
     var body: some View {
-        ScrollView {
-            Text("""
-            Ingutė — lietuviškas sintetinis balsas. Visa kalba gimsta jūsų telefone: tekstas ir garsas niekur nesiunčiami.
+        List {
+            Section {
+                Text("""
+                Ingutė — lietuviškas sintetinis balsas. Visa kalba gimsta jūsų telefone: tekstas ir garsas niekur nesiunčiami, programa jokių duomenų nerenka.
 
-            Balsas: Ingutė (lt_LT-ingute-medium), Robertas & Claude, išaugusi iš Reginutės. Licencija — NewGenLTU Open RAIL-D 1.0 (visas tekstas — LICENSE-VOICE); naudojimo apribojimai — jos A priede. Balsas sintetinis.
+                Balsas: Ingutė (lt_LT-ingute-medium), Robertas & Claude, išaugusi iš Reginutės. Licencija — NewGenLTU Open RAIL-D 1.0; naudojimo apribojimai — jos A priede. Balsas sintetinis: viskas, ką jis sako, sukurta dirbtinio intelekto, tai ne žmogaus įrašas.
 
-            Atribucijos: Reginutė (lt_LT-reginute1-medium, CC BY 4.0); LIEPA garsynas (Vilniaus universitetas su partneriais, CC BY 4.0); kirčių žodynas iš Arūno Smaliuko g2p-lt-lexicon (CC BY 4.0) ir LIEPA anotacijų.
+                Atribucijos: Reginutė (lt_LT-reginute1-medium, CC BY 4.0); LIEPA garsynas (Vilniaus universitetas su partneriais, CC BY 4.0); kirčių žodynas iš Arūno Smaliuko g2p-lt-lexicon (CC BY 4.0) ir LIEPA anotacijų.
 
-            Programa: GPL-3.0. Tarimas — eSpeak NG (GPL-3.0) ir Ingutės kirčių žodynas. ONNX Runtime — MIT.
-            """)
-            .padding()
+                Programa: GPL-3.0. Tarimas — eSpeak NG (GPL-3.0) ir Ingutės kirčių žodynas. ONNX Runtime — MIT.
+                """)
+            }
+            Section {
+                NavigationLink("Visa balso licencija") { LicencijosLangas() }
+            }
         }
         .navigationTitle("Apie")
+    }
+}
+
+/// Visas NewGenLTU Open RAIL-D 1.0 tekstas — balso licencija reikalauja jį pateikti programoje.
+struct LicencijosLangas: View {
+    private let tekstas: String = {
+        guard let u = Bundle.main.url(forResource: "LICENSE-VOICE", withExtension: "txt"),
+              let t = try? String(contentsOf: u, encoding: .utf8) else { return "Licencijos tekstas nerastas." }
+        return t
+    }()
+
+    // Pastraipomis — kad VoiceOver'iu būtų galima eiti po vieną, o ne klausytis viso teksto vienu gabalu.
+    private var pastraipos: [String] {
+        tekstas.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    var body: some View {
+        List(Array(pastraipos.enumerated()), id: \.offset) { _, p in
+            Text(p).font(.footnote).textSelection(.enabled)
+        }
+        .navigationTitle("Balso licencija")
     }
 }

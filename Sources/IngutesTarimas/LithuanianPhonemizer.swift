@@ -99,13 +99,14 @@ public final class LithuanianPhonemizer {
 
     private static let emphasizedWords: Set<String> = ["AR", "AŠ", "BET", "IR", "JIS", "JOS", "MES", "NE", "NU", "TAI", "TU"]
 
+    // Y and Ū are just "y", "ū": lt_ipa_pataisos adds "ilgoji" to the lone letter.
     private static let letterNames: [Character: String] = [
         "A": "a", "Ą": "a nosinė", "B": "bė", "C": "cė", "Č": "čė", "D": "dė",
         "E": "e", "Ę": "e nosinė", "Ė": "ė", "F": "ef", "G": "gė", "H": "ha",
-        "I": "i", "Į": "i nosinė", "Y": "y ilgoji", "J": "jot", "K": "ka",
+        "I": "i", "Į": "i nosinė", "Y": "y", "J": "jot", "K": "ka",
         "L": "el", "M": "em", "N": "en", "O": "o", "P": "pė", "Q": "ku",
         "R": "er", "S": "es", "Š": "eš", "T": "tė", "U": "u", "Ų": "u nosinė",
-        "Ū": "ū ilgoji", "V": "vė", "W": "dviguba vė", "X": "iks", "Z": "z", "Ž": "ž",
+        "Ū": "ū", "V": "vė", "W": "dviguba vė", "X": "iks", "Z": "z", "Ž": "ž",
     ]
 
     // Lookups use NFC keys only (see loadDictionary), so Swift's canonical
@@ -254,6 +255,11 @@ public final class LithuanianPhonemizer {
         var result: [[String]] = []
         // VoiceOver may send decomposed letters (s + combining caron); the dictionary keys are NFC.
         var text = Self.letterDescriptions(text.precomposedStringWithCanonicalMapping)
+        // A lone "į" (typing echo, spelling) is the letter, not the preposition.
+        if shortAccentForUnknownWords,
+           text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased() == "į" {
+            text = "i nosinė"
+        }
         if shortAccentForUnknownWords { text = Self.dottedAbbreviations(text) }
         if shortAccentForUnknownWords { text = Self.letterSh(text) }
         if !english.isEmpty { text = englishWords(text) }
@@ -274,7 +280,7 @@ public final class LithuanianPhonemizer {
         for sentence in Self.splitSentences(Py.strip(expanded.scalars)) {
             if sentence.isEmpty { continue }
             var ipa = phonemizeSentence(sentence)
-            if shortAccentForUnknownWords { ipa = Self.longNInAntr(Self.hardTBeforeR(ipa)) }
+            if shortAccentForUnknownWords { ipa = Self.doubleSInTekst(Self.longNInAntr(Self.hardTBeforeR(ipa))) }
             if !ipa.isEmpty {
                 result.append(Py.nfd(ipa).map { String(scalars: [$0]) })
             }
@@ -362,6 +368,15 @@ public final class LithuanianPhonemizer {
     /// "ˌantr" → "ˌanntr" (añtras, añtraštė): the circumflex on the mixed diphthong "an" must
     /// lengthen the n; the voice stressed the a instead ("ántraštės", like a Russian accent).
     /// Eglė chose the doubled n by ear (Bandymai/antrastes_E).
+    /// "tʲekst" → "tʲeksst" (tekstas, tekstinė, kontekstas): the voice made the s of "kst" so short
+    /// it was gone at fast rates; Eglė picked the double s by ear (Bandymai/trukmes_E, 2026-11-25).
+    private static let tekstPattern = try! NSRegularExpression(pattern: "tʲeks([ˈˌˋ]?)t")
+    static func doubleSInTekst(_ ipa: Scalars) -> Scalars {
+        let s = String(scalars: ipa)
+        guard s.contains("tʲeks") else { return ipa }
+        return tekstPattern.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "tʲekss$1t").scalars
+    }
+
     static func longNInAntr(_ ipa: Scalars) -> Scalars {
         let from: Scalars = [circumflex, "a", "n", "t", "r"], to: Scalars = [circumflex, "a", "n", "n", "t", "r"]
         guard ipa.count >= from.count else { return ipa }
@@ -393,7 +408,7 @@ public final class LithuanianPhonemizer {
     /// as two sentences, each with a final fall). A period is kept before a capital letter.
     private static let periodAbbreviations: [(NSRegularExpression, String)] = [
         ("el", "el"), ("pvz", "pavyzdžiui"), ("t\\.\\s*y", "tai yra"), ("kt", "kiti"),
-        ("pan", "panašiai"), ("nr", "numeris"), ("tel", "telefonas"),
+        ("pan", "panašiai"), ("nr", "en er"), ("tel", "telefonas"),
     ].map { (try! NSRegularExpression(pattern: "(?<!\\p{L})\($0.0)\\.(?=\\s)", options: .caseInsensitive), $0.1) }
     private static let periodBeforeCapital = try! NSRegularExpression(pattern: #"^\s+\p{Lu}"#)
 
@@ -431,7 +446,7 @@ public final class LithuanianPhonemizer {
 
     /// English words from lt_angliski.tsv replaced by their Lithuanian spelling
     /// ("Messenger" → "mesindžer", "iPhone'ui" → "aifonui").
-    func englishWords(_ text: String) -> String {
+    public func englishWords(_ text: String) -> String {
         var out = text
         for m in Self.englishPattern.matches(in: out, range: NSRange(out.startIndex..., in: out)).reversed() {
             guard let range = Range(m.range, in: out) else { continue }
@@ -567,9 +582,55 @@ public final class LithuanianPhonemizer {
         token.filter { keepPunct.contains($0) }
     }
 
+    // MARK: - Stress marks typed in the text
+
+    /// Combining grave, acute and tilde → the accent they stand for.
+    private static let typedMarks: [UInt32: Unicode.Scalar] = [0x300: grave, 0x301: acute, 0x303: circumflex]
+
+    /// A word with a typed stress mark (dovìlė, déšinę, gir̃tas, ą̃): the token without the mark,
+    /// and the vowel group the accent goes on. A tilde on l, m, n, r (mixed diphthong) goes on
+    /// the vowel group right before it. Without a mark nothing changes (cleanWord used to drop
+    /// the marked letter, "kirčiuotà" was read "kirčiuot").
+    static func typedAccent(_ token: Scalars) -> (token: Scalars, group: Int, mark: Unicode.Scalar)? {
+        let text = String(scalars: token)
+        guard text.decomposedStringWithCanonicalMapping.unicodeScalars.contains(where: { typedMarks[$0.value] != nil }) else {
+            return nil
+        }
+        var plain = ""
+        var letters: [Character] = []
+        var marked: (index: Int, mark: Unicode.Scalar)?
+        for c in text {
+            var base = ""
+            var mark: Unicode.Scalar?
+            for s in String(c).decomposedStringWithCanonicalMapping.unicodeScalars {
+                if let m = typedMarks[s.value] { mark = mark ?? m } else { base.unicodeScalars.append(s) }
+            }
+            base = base.precomposedStringWithCanonicalMapping
+            plain += base
+            guard !cleanWord(base.scalars).isEmpty else { continue }
+            if let mark, marked == nil { marked = (letters.count, mark) }
+            letters.append(contentsOf: base)
+        }
+        guard let marked else { return nil }
+        let groups = letterVowelGroups(String(letters))
+        var group = groups.firstIndex(where: { $0.contains(marked.index) })
+        if group == nil, marked.mark == circumflex, "lmnrLMNR".contains(letters[marked.index]) {
+            group = groups.firstIndex(where: { $0.upperBound == marked.index })
+        }
+        guard let group else { return nil }
+        return (plain.scalars, group, marked.mark)
+    }
+
     func phonemizeSentence(_ sentence: Scalars) -> Scalars {
         var pieces: [Scalars] = []
-        let tokens = Py.split(sentence)
+        var tokens = Py.split(sentence)
+        var typed: [(group: Int, mark: Unicode.Scalar)?] = Array(repeating: nil, count: tokens.count)
+        for i in tokens.indices {
+            if let t = Self.typedAccent(tokens[i]) {
+                tokens[i] = t.token
+                typed[i] = (t.group, t.mark)
+            }
+        }
         let words = tokens.map(Self.cleanWord)
         for (i, token) in tokens.enumerated() {
             let word = words[i]
@@ -584,6 +645,11 @@ public final class LithuanianPhonemizer {
             var ipa: Scalars
             if let letterOverride = letterOverride, !letterOverride.isEmpty {  // `override or ...`
                 ipa = letterOverride
+            } else if let accent = typed[i] {
+                // The writer's own stress mark wins over the dictionary; an exact IPA override
+                // still wins over it (ìšvaizda only sounds right as the override).
+                ipa = ipaOverrides[String(scalars: Py.lower(word))]
+                    ?? Self.placeAccent(espeakWord(word), accent.group, [accent.mark])
             } else {
                 ipa = phonemizeWord(word)
             }

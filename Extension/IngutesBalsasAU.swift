@@ -30,27 +30,11 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
     private var uzklausosNr = 0
     private var vykdomaSinteze: IngutesBalsas.Atsaukimas?
     private let eile = DispatchQueue(label: "ingute.sinteze", qos: .userInitiated)
-    // Kešas naudojamas tik sintezės eilėje: VoiceOver nuolat kartoja tas pačias trumpas frazes
-    // (mygtukų, programų pavadinimus). Daugiausia 32 frazės po ≤ 30 000 pavyzdžių — apie 3,8 MB.
-    private var trumpuFraziuGarsas: [String: [Float]] = [:]
-    private var kesoTvarka: [String] = []
-    private static let kesoDydis = 32
+    // Paruoštų frazių garsas: atmintyje ir diske (žr. GarsoKesas.swift).
+    private static let kesas = GarsoKesas.bendras
     /// Pirmas gabalas trumpesnis (≈ 1 s kalbos), kad balsas prakalbėtų greičiau; kiti — ilgi.
     private static let maksPirmoID = 70
     private static let maksID = 220
-
-    private func isimink(_ ssml: String, _ garsas: [Float]) {
-        if trumpuFraziuGarsas[ssml] == nil { kesoTvarka.append(ssml) }
-        trumpuFraziuGarsas[ssml] = garsas
-        while kesoTvarka.count > Self.kesoDydis {
-            trumpuFraziuGarsas[kesoTvarka.removeFirst()] = nil
-        }
-    }
-
-    private func pazymekPanaudota(_ ssml: String) {
-        guard let i = kesoTvarka.firstIndex(of: ssml) else { return }
-        kesoTvarka.append(kesoTvarka.remove(at: i))
-    }
 
     #if INGUTE_TIMING
     private static let matavimuEile = DispatchQueue(label: "ingute.matavimai", qos: .utility)
@@ -164,7 +148,14 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
     }
 
     private static var balsas: IngutesBalsas?
+    private static var balsoModelis: Modelis?
     private static var mankstaAtlikta = false
+    /// Paskutinis naudotas variantas — kad pabudusi Ingutė pramankštintų būtent jį.
+    private static let paskutinisKey = "IngutePaskutinisModelis"
+    private static var paskutinisModelis: Modelis {
+        get { Modelis(rawValue: UserDefaults.standard.string(forKey: paskutinisKey) ?? "") ?? .originalas }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: paskutinisKey) }
+    }
     private static let balsoLock = NSLock()
 
     public override init(componentDescription: AudioComponentDescription,
@@ -188,7 +179,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
             self.lock.unlock()
             guard laisva else { return }
             do {
-                let b = try Self.gaukBalsa()
+                let b = try Self.gaukBalsa(Self.paskutinisModelis)
                 Self.balsoLock.lock()
                 let reikia = !Self.mankstaAtlikta
                 Self.mankstaAtlikta = true
@@ -196,6 +187,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                 if reikia, !self.atsaukta(0), let g = b.gabalai("Labas.").first {
                     _ = try b.garsas(g, atsaukimas: atsaukimas)
                 }
+                Self.pradekRuosima()
             } catch {
                 // Atšaukta arba nepavyko — tikra užklausa pabandys dar kartą.
             }
@@ -209,24 +201,34 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
 
     public override var speechVoices: [AVSpeechSynthesisProviderVoice] {
         get {
-            let balsas = AVSpeechSynthesisProviderVoice(name: "Ingutė", identifier: Self.balsoID,
-                                                        primaryLanguages: ["lt-LT"], supportedLanguages: ["lt-LT"])
-            // Kai kurios programos (pvz. Voice Dream Reader) balsų be lyties nerodo —
-            // taip slepiami žaismingi sistemos balsai. Ingutė — moteriškas balsas.
-            balsas.gender = .female
-            return [balsas]
+            // Trys variantai — trys balsai iOS sąraše (žr. Modelis.swift). Kai kurios programos
+            // (pvz. Voice Dream Reader) balsų be lyties nerodo, todėl visi — moteriški.
+            Modelis.allCases.map { m in
+                let balsas = AVSpeechSynthesisProviderVoice(name: m.vardas, identifier: m.teikejoID,
+                                                            primaryLanguages: ["lt-LT"], supportedLanguages: ["lt-LT"])
+                balsas.gender = .female
+                return balsas
+            }
         }
         set {}
     }
 
     /// Modelis kraunamas vieną kartą ir laikomas (svoriai atvaizduojami iš disko — žr. IngutesSinteze).
-    static func gaukBalsa() throws -> IngutesBalsas {
+    static func gaukBalsa(_ modelis: Modelis) throws -> IngutesBalsas {
         balsoLock.lock()
         defer { balsoLock.unlock() }
-        if let b = balsas { return b }
-        guard let katalogas = Bundle(for: IngutesBalsasAU.self).url(forResource: "Modeliai", withExtension: nil) else {
+        if let b = balsas, balsoModelis == modelis { return b }
+        // Atmintyje laikomas tik vienas modelis: perjungus balsą, senasis paleidžiamas.
+        balsas = nil
+        balsoModelis = nil
+        mankstaAtlikta = false
+        guard let modeliai = Bundle(for: IngutesBalsasAU.self).url(forResource: "Modeliai", withExtension: nil) else {
             throw NSError(domain: "Ingute", code: 1, userInfo: [NSLocalizedDescriptionKey: "Nerastas katalogas Modeliai"])
         }
+        let katalogas = modelis.katalogasIn(modeliai)
+        // 2 gijos. Eglės iPhone 17 Pro Max („Matuoti greitį“, 2026-11-24): 2 gijos 58 ms, 3 — 69 ms,
+        // 4 — 56 ms iki pirmo garso. Telefone tik 2 greiti branduoliai; daugiau gijų beveik
+        // nepadeda, o bateriją naudoja labiau.
         let b = try IngutesBalsas(modeliuKatalogas: katalogas, gijos: 2)
         b.pauzePoSakinio = 0.07
         b.pauzeTarpGabalu = 0
@@ -237,6 +239,8 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         b.lygintiAuksti = false
         b.tolygesnisSkaitymas = true
         balsas = b
+        balsoModelis = modelis
+        paskutinisModelis = modelis
         return b
     }
 
@@ -258,33 +262,36 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         #endif
         lock.unlock()
 
+        Self.uzklausaPrasidejo()
         let ssml = speechRequest.ssmlRepresentation
+        let modelis = Modelis.pagalID(speechRequest.voice.identifier)
+        // Kešo raktas su modeliu: ta pati frazė skirtingais variantais skamba skirtingai.
+        let raktas = modelis.rawValue + "|" + ssml
+        // Jau girdėta frazė — iš karto, dar prieš sintezės eilę: joje ką tik pabudusi Ingutė
+        // gali dar krautis modelį (~0,5 s), o kešui modelio nereikia.
+        if let garsas = Self.kesas.gauk(raktas) {
+            lock.lock()
+            if uzklausosNr == nr {
+                pavyzdziai = garsas
+                baigta = true
+            }
+            lock.unlock()
+            #if INGUTE_TIMING
+            Self.irasykMatavima("req=\(pradzia) cache=1 ready_ms=\(Self.ms(nuo: pradzia, iki: DispatchTime.now().uptimeNanoseconds))")
+            #endif
+            return
+        }
         eile.async { [weak self] in
             guard let self, !self.atsaukta(nr) else { return }
             #if INGUTE_TIMING
             let eilePrasidejo = DispatchTime.now().uptimeNanoseconds
             #endif
-            if let garsas = self.trumpuFraziuGarsas[ssml] {
-                self.pazymekPanaudota(ssml)
-                #if INGUTE_TIMING
-                let paruosta = DispatchTime.now().uptimeNanoseconds
-                #endif
-                self.lock.lock()
-                if self.uzklausosNr == nr {
-                    self.pavyzdziai = garsas
-                    self.baigta = true
-                }
-                self.lock.unlock()
-                #if INGUTE_TIMING
-                Self.irasykMatavima("req=\(pradzia) cache=1 ready_ms=\(Self.ms(nuo: pradzia, iki: paruosta))")
-                #endif
-                return
-            }
             let greitis = Self.greitis(ssml)
             // Aukščio (slankiklio) Ingutė nekeičia: bet koks garso aukščio keitimas Eglei girdisi
             // kaip drebėjimas ir iškraipymas (2026-11-24). Garsas — toks pat kaip build 26.
             // Self.tonas(ssml) ir IngutesBalsas.garsas(tonas:) palikti, jei kada rasim geresnį būdą.
             let garsumas = Self.garsumas(ssml)
+            Self.isimkNuostatas(greitis: greitis, garsumas: garsumas, modelis: modelis)
             do {
                 let atsaukimas = try IngutesBalsas.Atsaukimas()
                 self.lock.lock()
@@ -295,7 +302,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                 #if INGUTE_TIMING
                 let modelioPradzia = DispatchTime.now().uptimeNanoseconds
                 #endif
-                let b = try Self.gaukBalsa()
+                let b = try Self.gaukBalsa(modelis)
                 #if INGUTE_TIMING
                 let modelisParuostas = DispatchTime.now().uptimeNanoseconds
                 #endif
@@ -304,24 +311,33 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                 let tarimasParuostas = DispatchTime.now().uptimeNanoseconds
                 var sintezesLaikas: UInt64 = 0
                 #endif
-                // Trumpą frazę įsimename visą (ji gali būti ir iš kelių gabalų).
-                var visasGarsas: [Float]? = ssml.utf8.count <= 1_024 ? [] : nil
+                // Frazę iki 5 s įsimename visą (ji gali būti ir iš kelių gabalų).
+                var visasGarsas: [Float]? = ssml.utf8.count <= 2_048 ? [] : nil
                 for (i, g) in gabalai.enumerated() {
                     if self.atsaukta(nr) { return }
                     #if INGUTE_TIMING
                     let sintezesPradzia = DispatchTime.now().uptimeNanoseconds
                     #endif
-                    var y = try b.garsas(g, greitis: greitis, atsaukimas: atsaukimas)
+                    // Gabalų kešas: tas pats gabalas (tie patys garsai, greitis, garsumas) — be modelio,
+                    // net jei ankstesnė frazė buvo nutraukta ar šis gabalas buvo kitoje frazėje.
+                    let gRaktas = Self.gabaloRaktas(modelis, greitis, garsumas, g)
+                    var y: [Float]
+                    if let paruostas = Self.kesas.gauk(gRaktas) {
+                        y = paruostas
+                    } else {
+                        y = try b.garsas(g, greitis: greitis, atsaukimas: atsaukimas)
+                        if garsumas != 1 {
+                            for i in y.indices { y[i] = min(max(y[i] * garsumas, -1), 1) }
+                        }
+                        if !self.atsaukta(nr) { Self.kesas.isimink(gRaktas, y) }
+                    }
                     #if INGUTE_TIMING
                     let sintezesPabaiga = DispatchTime.now().uptimeNanoseconds
                     sintezesLaikas += sintezesPabaiga - sintezesPradzia
                     #endif
-                    if garsumas != 1 {
-                        for i in y.indices { y[i] = min(max(y[i] * garsumas, -1), 1) }
-                    }
                     if visasGarsas != nil {
                         visasGarsas!.append(contentsOf: y)
-                        if visasGarsas!.count > 30_000 { visasGarsas = nil }
+                        if visasGarsas!.count > GarsoKesas.maksPavyzdziuDiske { visasGarsas = nil }
                     }
                     self.lock.lock()
                     if self.uzklausosNr == nr { self.pavyzdziai.append(contentsOf: y) }
@@ -335,7 +351,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                     }
                     #endif
                 }
-                if let v = visasGarsas, !v.isEmpty, !self.atsaukta(nr) { self.isimink(ssml, v) }
+                if let v = visasGarsas, !v.isEmpty, !self.atsaukta(nr) { Self.kesas.isimink(raktas, v) }
                 #if INGUTE_TIMING
                 Self.irasykMatavima("req=\(pradzia) total_generate_ms=\(Double(sintezesLaikas) / 1_000_000) chunks=\(gabalai.count)")
                 #endif
@@ -348,7 +364,118 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                 self.baigta = true
             }
             self.lock.unlock()
+            Self.pradekRuosima()
         }
+    }
+
+    // MARK: - Dažnų frazių ruošimas iš anksto
+    //
+    // Kai Ingutė pabudusi neturi darbo, ji fone pasigamina dažniausių dalykų garsą — raidžių ir
+    // skaitmenų (rašant), klaviatūros klavišų, mygtukų ir VoiceOver žodžių — tuo greičiu ir garsumu,
+    // kurį Eglė naudoja paskutinį kartą. Jie dedami į gabalų kešą, todėl skamba iš karto net pirmą
+    // kartą. Vos ateina tikra užklausa, ruošimas nutraukiamas ir laukia, kol vėl bus ramu (1,5 s).
+
+    static let dazniausios: [String] = {
+        let raides = ["a", "ą", "b", "c", "č", "d", "e", "ę", "ė", "f", "g", "h", "i", "į", "y", "j", "k", "l", "m", "n",
+                      "o", "p", "q", "r", "s", "š", "t", "u", "ų", "ū", "v", "w", "x", "z", "ž"]
+        let skaitmenys = (0...9).map(String.init)
+        let zodziai = ["mygtukas", "Grįžti", "Atgal", "Uždaryti", "Atšaukti", "Gerai", "Atlikta", "Ieškoti", "Paieška",
+                       "Redaguoti", "Bendrinti", "Daugiau", "Ištrinti", "Išsaugoti", "Siųsti", "Kitas", "Ankstesnis",
+                       "Nustatymai", "Pranešimai", "Valdymo centras", "Pradžios ekranas", "Ekrano užraktas",
+                       "antraštė", "nuoroda", "pasirinkta", "įjungta", "išjungta", "jungiklis", "skirtukas", "paveikslėlis",
+                       "sąrašas", "teksto laukas", "redaguojama", "slankiklis", "koreguojama", "pažymėta", "nepažymėta",
+                       "tarpas", "taškas", "kablelis", "brūkšnys", "klaustukas", "šauktukas", "dvitaškis", "kabutės",
+                       "Antraštės", "Nuorodos", "Simboliai", "Žodžiai", "Eilutės", "Veiksmai", "Kalbėjimo greitis",
+                       "Garsumas", "Baterija", "Wi-Fi", "Bluetooth", "Messenger", "Žinutės", "Telefonas", "Paštas",
+                       "Dukart bakstelėkite, kad atidarytumėte.", "Dukart bakstelėkite, kad suaktyvintumėte."]
+        return raides + skaitmenys + zodziai
+    }()
+
+    private static let ruosimoEile = DispatchQueue(label: "ingute.ruosimas", qos: .utility)
+    private static let ruosimoLock = NSLock()
+    private static var paskutineUzklausa: UInt64 = 0
+    private static var ruosimoAtsaukimas: IngutesBalsas.Atsaukimas?
+    private static var ruosiama = false
+    /// Kuriam deriniui (modelis, greitis, garsumas) sąrašas jau paruoštas — kad nekartotume.
+    private static var paruostaDeriniui: String?
+
+    /// Jau įkeltas modelis (ruošimas niekada nekrauna modelio pats — kad neperjungtų balso).
+    static func jauIkeltas(_ m: Modelis) -> IngutesBalsas? {
+        balsoLock.lock()
+        defer { balsoLock.unlock() }
+        return balsoModelis == m ? balsas : nil
+    }
+
+    private static let greicioKey = "InguteGreitis", garsumoKey = "InguteGarsumas"
+
+    static func uzklausaPrasidejo() {
+        ruosimoLock.lock()
+        paskutineUzklausa = DispatchTime.now().uptimeNanoseconds
+        let a = ruosimoAtsaukimas
+        ruosimoLock.unlock()
+        a?.atsauk()   // tikra užklausa pirmesnė už ruošimą
+    }
+
+    /// Paskutinis Eglės VoiceOver greitis ir garsumas. Pasikeitus — ruošiama iš naujo.
+    static func isimkNuostatas(greitis: Float, garsumas: Float, modelis: Modelis) {
+        let d = UserDefaults.standard
+        let buvo = (d.object(forKey: greicioKey) as? Float, d.object(forKey: garsumoKey) as? Float)
+        guard buvo.0 != greitis || buvo.1 != garsumas else { return }
+        d.set(greitis, forKey: greicioKey)
+        d.set(garsumas, forKey: garsumoKey)
+        pradekRuosima()
+    }
+
+    private static func ramu() -> Bool {
+        ruosimoLock.lock()
+        defer { ruosimoLock.unlock() }
+        return DispatchTime.now().uptimeNanoseconds - paskutineUzklausa > 1_500_000_000
+    }
+
+    static func pradekRuosima() {
+        ruosimoLock.lock()
+        if ruosiama { ruosimoLock.unlock(); return }
+        ruosiama = true
+        ruosimoLock.unlock()
+        ruosimoEile.async {
+            defer { ruosimoLock.lock(); ruosiama = false; ruosimoLock.unlock() }
+            let d = UserDefaults.standard
+            let greitis = d.object(forKey: greicioKey) as? Float ?? 1
+            let garsumas = d.object(forKey: garsumoKey) as? Float ?? 1
+            let modelis = paskutinisModelis
+            let derinys = "\(modelis.rawValue)|\(greitis)|\(garsumas)"
+            ruosimoLock.lock()
+            let jau = paruostaDeriniui == derinys
+            ruosimoLock.unlock()
+            if jau { return }
+            for fraze in dazniausios {
+                guard paskutinisModelis == modelis, let b = jauIkeltas(modelis) else { return }
+                for g in b.gabalai(fraze, maksID: maksID, maksPirmoID: maksPirmoID) {
+                    let raktas = gabaloRaktas(modelis, greitis, garsumas, g)
+                    if kesas.yra(raktas) { continue }
+                    var bandymai = 0
+                    while bandymai < 5 {
+                        bandymai += 1
+                        while !ramu() { Thread.sleep(forTimeInterval: 0.5) }
+                        guard let a = try? IngutesBalsas.Atsaukimas() else { return }
+                        ruosimoLock.lock(); ruosimoAtsaukimas = a; ruosimoLock.unlock()
+                        defer { ruosimoLock.lock(); ruosimoAtsaukimas = nil; ruosimoLock.unlock() }
+                        guard var y = try? b.garsas(g, greitis: greitis, atsaukimas: a) else { continue }
+                        if garsumas != 1 { for i in y.indices { y[i] = min(max(y[i] * garsumas, -1), 1) } }
+                        kesas.isimink(raktas, y, atmintyje: false)
+                        break
+                    }
+                }
+            }
+            ruosimoLock.lock(); paruostaDeriniui = derinys; ruosimoLock.unlock()
+        }
+    }
+
+    /// Gabalo kešo raktas: modelis, greitis, garsumas, ar sakinio galas (nuo to priklauso pauzė ir
+    /// galinio priebalsio sustiprinimas) ir patys garsai.
+    static func gabaloRaktas(_ m: Modelis, _ greitis: Float, _ garsumas: Float, _ g: IngutesBalsas.Gabalas) -> String {
+        "g|\(m.rawValue)|\(String(format: "%.3f", greitis))|\(String(format: "%.3f", garsumas))|\(g.sakinioGalas ? 1 : 0)|"
+            + g.fonemos.joined()
     }
 
     private func atsaukta(_ nr: Int) -> Bool {

@@ -7,9 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C1A2B3C4D5E6F70812345602 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6F70812345601 /* Assets.xcassets */; };
+		C1A2B3C4D5E6F70812345604 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6F70812345603 /* PrivacyInfo.xcprivacy */; };
+		C1A2B3C4D5E6F70812345606 /* LICENSE-VOICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6F70812345605 /* LICENSE-VOICE.txt */; };
+		C1A2B3C4D5E6F70812345608 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A2B3C4D5E6F70812345607 /* PrivacyInfo.xcprivacy */; };
 		038633045AA0AF9F36D9AA77 /* IngutesBalsas in Frameworks */ = {isa = PBXBuildFile; productRef = EC5BF77E4383B43E920B0014 /* IngutesBalsas */; };
 		248F6D604A02F84C8803F1F2 /* etalonas_000.f32 in Resources */ = {isa = PBXBuildFile; fileRef = 7DA4DB6F81B4A2A0EC5120FA /* etalonas_000.f32 */; };
 		739E7A42DF14F4A7A192F666 /* IngutesBalsasAU.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* GarsoKesas.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* GarsoKesas.swift */; };
 		ADA59ED9051190992C7F50E1 /* IngutesBalsasExt.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B34ED627A9E8DD6B2C50D000 /* IngutesBalsas in Frameworks */ = {isa = PBXBuildFile; productRef = 3FDE732C7D4ADDEDCEDCC9A5 /* IngutesBalsas */; };
 		CA221BE013BE282EB3747BD0 /* Modeliai in Resources */ = {isa = PBXBuildFile; fileRef = B59E7BA2D02835551A1E9D03 /* Modeliai */; };
@@ -50,6 +55,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C1A2B3C4D5E6F70812345601 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C1A2B3C4D5E6F70812345603 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C1A2B3C4D5E6F70812345605 /* LICENSE-VOICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-VOICE.txt"; sourceTree = "<group>"; };
+		C1A2B3C4D5E6F70812345607 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0AF81969BA4026753CAE9FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		19D032FEDE3DFCA42737BE43 /* IngutesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngutesApp.swift; sourceTree = "<group>"; };
 		2A583C89DDA04716C1864185 /* ingute-ios-programa */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ingute-ios-programa"; path = .; sourceTree = SOURCE_ROOT; };
@@ -58,6 +67,7 @@
 		7EB7708CBE135D21A1A886A5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		852B9DEACBE2E69D93497CE9 /* Ingute.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ingute.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngutesBalsasAU.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* GarsoKesas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarsoKesas.swift; sourceTree = "<group>"; };
 		9E0646021EEBC30886A400AE /* IngutesBalsasExt.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IngutesBalsasExt.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B59E7BA2D02835551A1E9D03 /* Modeliai */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Modeliai; sourceTree = SOURCE_ROOT; };
 		D2DD47EFF6EA7834C78E74E0 /* IngutesTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IngutesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -104,6 +114,9 @@
 		14AAC82FE4FD11FF3D2B2C7B /* App */ = {
 			isa = PBXGroup;
 			children = (
+				C1A2B3C4D5E6F70812345601 /* Assets.xcassets */,
+				C1A2B3C4D5E6F70812345603 /* PrivacyInfo.xcprivacy */,
+				C1A2B3C4D5E6F70812345605 /* LICENSE-VOICE.txt */,
 				7EB7708CBE135D21A1A886A5 /* Info.plist */,
 				19D032FEDE3DFCA42737BE43 /* IngutesApp.swift */,
 			);
@@ -122,8 +135,10 @@
 		3E422507B05BF074AE263297 /* Extension */ = {
 			isa = PBXGroup;
 			children = (
+				C1A2B3C4D5E6F70812345607 /* PrivacyInfo.xcprivacy */,
 				0AF81969BA4026753CAE9FCC /* Info.plist */,
 				9428867AE4D34063920BE9FF /* IngutesBalsasAU.swift */,
+				B2C3D4E5F60718293A4B5C6D /* GarsoKesas.swift */,
 			);
 			path = Extension;
 			sourceTree = "<group>";
@@ -156,6 +171,7 @@
 			buildConfigurationList = 29C3BDFF248F519DD7790910 /* Build configuration list for PBXNativeTarget "Ingute" */;
 			buildPhases = (
 				5484201D5808C3B56279B8D1 /* Sources */,
+				C1A2B3C4D5E6F70812345609 /* Resources */,
 				E5AC0815578E4D3D7C7B151A /* Frameworks */,
 				A56D97852E97E421E54715D1 /* Embed Foundation Extensions */,
 			);
@@ -249,10 +265,21 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		C1A2B3C4D5E6F70812345609 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1A2B3C4D5E6F70812345602 /* Assets.xcassets in Resources */,
+				C1A2B3C4D5E6F70812345604 /* PrivacyInfo.xcprivacy in Resources */,
+				C1A2B3C4D5E6F70812345606 /* LICENSE-VOICE.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2622F0C8A4013EEA0DB9C1E1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C1A2B3C4D5E6F70812345608 /* PrivacyInfo.xcprivacy in Resources */,
 				CA221BE013BE282EB3747BD0 /* Modeliai in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -289,6 +316,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				739E7A42DF14F4A7A192F666 /* IngutesBalsasAU.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* GarsoKesas.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -357,7 +385,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 42;
+				CURRENT_PROJECT_VERSION = 64;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -481,7 +509,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 42;
+				CURRENT_PROJECT_VERSION = 64;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
