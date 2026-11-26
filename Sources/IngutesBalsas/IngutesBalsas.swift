@@ -37,7 +37,33 @@ public final class IngutesBalsas {
     /// Mažiausia garso trukmė kadrais (1 kadras = 256 pavyzdžiai ≈ 11,6 ms), visais greičiais.
     /// Pamatuota (2026-11-26): ties modelio greičiu 2 r beveik visada gaudavo 1 kadrą, normaliai
     /// „trys“ — irgi dažnai 1, todėl r švepluodavo ar dingdavo. Reikia modelio su trukmiu_min.
-    public var minTrukmes: [String: Float] = ["r": 2, "s": 2, "ʃ": 2, "ɕ": 2]   // Eglė: etalonas_B (r), s_C (s, š), 2026-11-26
+    public var minTrukmes: [String: Float] = ["r": 2, "s": 2, "ʃ": 2, "ɕ": 2, "ɭ": 3, "l": 2]
+    // Eglė: etalonas_B (r), s_C (s, š), tl_D (l: minkšta ɭ 3, kieta l 2), 2026-11-26
+    /// r žodžio pradžioje ten, kur modelis neužkerta liežuvio ir r virsta balsiu (pamatuota 2026-11-26:
+    /// „mano raktu“ r lieka −20 dB be duobės, „šis raktu“ ir „karas“ — duobė iki −45…−50 dB):
+    ///  * kai ankstesnis žodis baigiasi balsiu — dviguba „rr“ (Eglė: raketa2_B sakinyje);
+    ///  * gabalo pradžioje — prieš ją tarpas (Eglė: raketa3_D).
+    /// Kitur r neliečiama: build 74 dvigubino visur ir išėjo „rrrragana“.
+    /// Build 83: išjungta — „ši raidė“ dviguba r skambėjo švepliau nei viena (pamatuota: dūžis 20 → 12 dB);
+    /// pradžią dabar sprendžia `rPradziosPriesdelis`. Eglė: Bandymai/r7_C, 2026-11-26.
+    public var rZodzioPradzioje = false
+    /// Dvigubos r pirmoji — tik trumpas liežuvio dūžis: jos ir tarpo po jos didžiausia trukmė kadrais
+    /// (be to dviguba r lėtai skaitant trukdavo iki 160 ms, Eglė girdėjo „rr“). `nil` — be ribos.
+    public var dvigubosRPirmoji: Float? = 1   // Eglė: Bandymai/r5_D (1 kadras, be tarpo), 2026-11-26
+    public var dvigubosRTarpas: Float? = 0
+    public var dvigubosRAntroji: Float? = nil
+    /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
+    /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
+    /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
+    /// Eglė: Bandymai/vardai2_E, 2026-11-26.
+    public var galineEUzdaresne = true
+    /// Gabalui, prasidedančiam r: modeliui prieš jį duodamas šis paslėptas žodis, o jo garsas iki r
+    /// nukerpamas — r ištariama lyg sakinio viduryje. `nil` — išjungta. Po tylos modelis r taria be
+    /// liežuvio dūžio („raidė“, „raktu“ → „aidė“, „aktu“), po „ši“ — stipriausiai. Eglė: Bandymai/r7_C, 2026-11-26.
+    public var rPradziosPriesdelis: [String]? = ["ˋ", "ɕ", "ɪ", " "]
+    /// t ir d prieš minkštą l (ɭ) netariamos minkštai: modelis tarp jų įterpdavo tylų „ʲ“ ir l
+    /// išgaruodavo („atliktas“ → „atiktas“). Eglė: Bandymai/tl_D, 2026-11-26.
+    public var kietaTDPriesL = true
     /// Užtildyti modelio įkvėpimus pauzėse ir gabalų kraštuose (žr. Kvepavimas.swift).
     public var salintiKvepavimus = true
     /// Tyla po gabalo, kuris baigiasi kableliu (apkarpius kraštus, modelio pauzė dingsta).
@@ -189,27 +215,125 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Kiekvieno id mažiausia trukmė kadrais (0 — be ribos).
+    func trukmiuRibos(_ ids: [Int64]) -> [Float]? {
+        let pagalID = minTrukmiuID
+        let ribos = ids.map { pagalID[$0] ?? 0 }
+        return ribos.contains(where: { $0 > 0 }) ? ribos : nil
+    }
+
+    /// Didžiausios trukmės dvigubai r („r _ r“): pirmajai ir tarpui po jos.
+    func dvigubosRMaksimumai(_ ids: [Int64]) -> [Float]? {
+        guard dvigubosRPirmoji != nil || dvigubosRTarpas != nil || dvigubosRAntroji != nil else { return nil }
+        let k = sinteze.konfigas
+        let rID = Set(k.phonemeIDMap["r"] ?? [])
+        let tarpas = Set(k.phonemeIDMap["_"] ?? [])
+        var m = [Float](repeating: 1e9, count: ids.count)
+        var yra = false
+        for j in 0..<max(0, ids.count - 2) where rID.contains(ids[j]) && tarpas.contains(ids[j + 1]) && rID.contains(ids[j + 2]) {
+            if let v = dvigubosRPirmoji { m[j] = v }
+            if let v = dvigubosRTarpas { m[j + 1] = v }
+            if let v = dvigubosRAntroji { m[j + 2] = v }
+            yra = true
+        }
+        return yra ? m : nil
+    }
+
+    /// Žr. `galineEUzdaresne`: „…tʲee “ → „…tʲeeeː “, jei paskutinis skiemuo be kirčio.
+    static func galineEUzdaresne(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        var r = f
+        var i = r.count - 3
+        while i >= 1 {
+            if r[i] == "e", r[i + 1] == "e", r[i + 2] == " ", r[i - 1] != "e" {
+                var j = i - 1
+                var kirciuotas = false
+                while j >= 0, r[j] != " ", !Kvepavimas.balses.contains(r[j]) {
+                    if kirciai.contains(r[j]) { kirciuotas = true; break }
+                    j -= 1
+                }
+                if !kirciuotas { r.insert(contentsOf: ["e", "ː"], at: i + 2) }
+            }
+            i -= 1
+        }
+        return r
+    }
+
+    /// Žr. `rZodzioPradzioje`.
+    static func rZodzioPradzioje(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        let zenklai: Set<String> = ["ˈ", "ˌ", "ˋ", "ː", "\u{0329}"]
+        var r: [String] = []
+        r.reserveCapacity(f.count + 4)
+        for (i, x) in f.enumerated() {
+            if x == "r" {
+                var p = i - 1
+                if p >= 0, kirciai.contains(f[p]) { p -= 1 }
+                if p < 0 {
+                    r.insert(" ", at: 0)
+                } else if f[p] == " " {
+                    var q = p - 1
+                    while q >= 0, zenklai.contains(f[q]) { q -= 1 }
+                    if q >= 0, Kvepavimas.balses.contains(f[q]) { r.append("r") }
+                }
+            }
+            r.append(x)
+        }
+        return r
+    }
+
+    /// „tʲɭ“, „dʲɭ“ (ir su kirčio ženklu prieš ɭ) → „tɭ“, „dɭ“.
+    static func kietaTDPriesL(_ f: [String]) -> [String] {
+        var r: [String] = []
+        r.reserveCapacity(f.count)
+        for (i, x) in f.enumerated() {
+            if x == "ʲ", let p = r.last, p == "t" || p == "d" {
+                var j = i + 1
+                while j < f.count, ["ˈ", "ˌ", "ˋ"].contains(f[j]) { j += 1 }
+                if j < f.count, f[j] == "ɭ" { continue }
+            }
+            r.append(x)
+        }
+        return r
+    }
+
     /// Vieno gabalo garsas (float32, mono, `sampleRate`) su tyla gale.
     /// - Parameter tonas: balso aukštis (1 — įprastas; VoiceOver'io aukščio slankiklis), 0,7–1,4.
     public func garsas(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil) throws -> [Float] {
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
         let modelioGreitis = min(greitis, maksModelioGreitis)
-        let ids = sinteze.konfigas.ids(g.fonemos)
-        let minPagalID = minTrukmiuID
-        let ribos: [Float]? = minPagalID.isEmpty ? nil : ids.map { minPagalID[$0] ?? 0 }
-        var y = try sinteze.sintezuok(
+        var fonemos = kietaTDPriesL ? Self.kietaTDPriesL(g.fonemos) : g.fonemos
+        if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
+        if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        let pirmasGarsas = fonemos.first(where: { !kirciai.contains($0) && $0 != " " })
+        let priesdelis = pirmasGarsas == "r" ? (rPradziosPriesdelis ?? []) : []
+        let ids = sinteze.konfigas.ids(priesdelis + fonemos)
+        let ribos = trukmiuRibos(ids)
+        let maks = dvigubosRMaksimumai(ids)
+        var (y, trukmes) = try sinteze.sintezuokSuTrukmemis(
             ids: ids,
             noiseScale: triuksmas,
             lengthScale: sinteze.konfigas.lengthScale / modelioGreitis,
             noiseW: trukmiuTriuksmas ?? (tolygesnisSkaitymas ? 0.45 : nil),
             atsaukimas: atsaukimas,
-            minTrukmes: ribos?.contains(where: { $0 > 0 }) == true ? ribos : nil)
+            minTrukmes: ribos,
+            maxTrukmes: maks,
+            reikiaTrukmiu: !priesdelis.isEmpty)
+        if !priesdelis.isEmpty, trukmes.count == ids.count {
+            // ids: ^ _ (garsas _)… — pirmas tikras gabalo garsas yra 2 + 2·priešdėlio ilgis.
+            let iki = 2 + 2 * priesdelis.count
+            let kirpti = min(y.count, Int(trukmes[..<iki].reduce(0, +)) * 256)
+            y.removeFirst(kirpti)
+            let nuolydis = min(88, y.count)
+            for i in 0..<nuolydis { y[i] *= Float(i) / Float(nuolydis) }
+        }
         if salintiKvepavimus {
-            Kvepavimas.pasalink(&y, fonemos: g.fonemos)
+            Kvepavimas.pasalink(&y, fonemos: fonemos)
         }
         if g.sakinioGalas && aiskusGalinisPriebalsis {
-            Kvepavimas.sustiprinkGalinįPriebalsį(&y, fonemos: g.fonemos)
+            Kvepavimas.sustiprinkGalinįPriebalsį(&y, fonemos: fonemos)
         }
         if tolygesnisSkaitymas {
             // Apkarpome tik tylius frazės kraštus, palikdami atsargą priebalsiams.

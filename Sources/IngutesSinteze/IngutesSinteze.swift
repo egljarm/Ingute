@@ -119,14 +119,20 @@ public final class IngutesSinteze {
     /// - Parameters:
     ///   - modelURL: `lt_LT-ingute-medium.onnx` (šalia turi gulėti `lt_LT-ingute-medium.onnx.data`)
     ///   - configURL: `lt_LT-ingute-medium.onnx.json`
-    public init(modelURL: URL, configURL: URL, gijos: Int = 1) throws {
+    /// - Parameters:
+    ///   - taupytiAtminti: be ORT atminties arenos ir be svorių perpakavimo (garso plėtinio atminties riba).
+    ///   - profilis: jei nurodyta — ORT profiliavimo failo priešdėlis (matavimams).
+    public init(modelURL: URL, configURL: URL, gijos: Int = 1, taupytiAtminti: Bool = true, profilis: String? = nil) throws {
         konfigas = try IngutesKonfigas(jsonURL: configURL)
         let api = ORT.api
         try ORT.tikrink(api.CreateEnv(ORT_LOGGING_LEVEL_WARNING, "ingute", &env))
         try ORT.tikrink(api.CreateSessionOptions(&opts))
         try ORT.tikrink(api.SetIntraOpNumThreads(opts, Int32(gijos)))
-        try ORT.tikrink(api.DisableCpuMemArena(opts))
-        try ORT.tikrink(api.AddSessionConfigEntry(opts, "session.disable_prepacking", "1"))
+        if taupytiAtminti {
+            try ORT.tikrink(api.DisableCpuMemArena(opts))
+            try ORT.tikrink(api.AddSessionConfigEntry(opts, "session.disable_prepacking", "1"))
+        }
+        if let profilis { try ORT.tikrink(api.EnableProfiling(opts, profilis)) }
         try ORT.tikrink(api.CreateSession(env, modelURL.path, opts, &session))
         try ORT.tikrink(api.CreateCpuMemoryInfo(OrtDeviceAllocator, OrtMemTypeDefault, &memInfo))
     }
@@ -154,9 +160,10 @@ public final class IngutesSinteze {
     /// Fonemų id → garso pavyzdžiai (float32, `konfigas.sampleRate` Hz, mono). `nil` = iš konfigo.
     public func sintezuok(ids: [Int64], noiseScale: Float? = nil, lengthScale: Float? = nil,
                           noiseW: Float? = nil, atsaukimas: IngutesAtsaukimas? = nil,
-                          minTrukmes: [Float]? = nil) throws -> [Float] {
+                          minTrukmes: [Float]? = nil, maxTrukmes: [Float]? = nil) throws -> [Float] {
         try sintezuokSuTrukmemis(ids: ids, noiseScale: noiseScale, lengthScale: lengthScale, noiseW: noiseW,
-                                 atsaukimas: atsaukimas, minTrukmes: minTrukmes, reikiaTrukmiu: false).garsas
+                                 atsaukimas: atsaukimas, minTrukmes: minTrukmes, maxTrukmes: maxTrukmes,
+                                 reikiaTrukmiu: false).garsas
     }
 
     /// Ar modelis turi „trukmiu_min“ įėjimą (Scripts/trukmiu_riba.py).
@@ -167,11 +174,20 @@ public final class IngutesSinteze {
         return kiek >= 1
     }()
 
+    /// Ar modelis turi ir „trukmiu_max“ įėjimą (antras perrašomas inicializatorius).
+    public private(set) lazy var turiTrukmiuMaksimuma: Bool = {
+        var kiek = 0
+        guard ORT.api.SessionGetOverridableInitializerCount(session, &kiek) == nil else { return false }
+        return kiek >= 2
+    }()
+
     /// Garsas ir kiekvieno id trukmė kadrais (po apvalinimo; tik modeliui su „trukmes“ išėjimu).
     /// - Parameter minTrukmes: mažiausia kiekvieno id trukmė kadrais (`ids.count` reikšmių, 0 — be ribos).
+    /// - Parameter maxTrukmes: didžiausia kiekvieno id trukmė kadrais (`ids.count` reikšmių; didelė — be ribos).
     public func sintezuokSuTrukmemis(ids: [Int64], noiseScale: Float? = nil, lengthScale: Float? = nil,
                                      noiseW: Float? = nil, atsaukimas: IngutesAtsaukimas? = nil,
-                                     minTrukmes: [Float]? = nil, reikiaTrukmiu: Bool = true) throws -> (garsas: [Float], trukmes: [Float]) {
+                                     minTrukmes: [Float]? = nil, maxTrukmes: [Float]? = nil,
+                                     reikiaTrukmiu: Bool = true) throws -> (garsas: [Float], trukmes: [Float]) {
         lock.lock()
         defer { lock.unlock() }
         let api = ORT.api
@@ -195,13 +211,21 @@ public final class IngutesSinteze {
         let vMin = suRiba ? try tensorius(minTrukmes!, [1, 1, Int64(ids.count)], ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, minBuf) : nil
         defer { if let vMin { api.ReleaseValue(vMin) } }
 
-        let iejimuVardai = suRiba ? ["input", "input_lengths", "scales", "trukmiu_min"] : ["input", "input_lengths", "scales"]
+        let suMaks = maxTrukmes != nil && maxTrukmes!.count == ids.count && turiTrukmiuMaksimuma
+        let maxBuf = UnsafeMutablePointer<Float>.allocate(capacity: max(ids.count, 1))
+        defer { maxBuf.deallocate() }
+        let vMax = suMaks ? try tensorius(maxTrukmes!, [1, 1, Int64(ids.count)], ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, maxBuf) : nil
+        defer { if let vMax { api.ReleaseValue(vMax) } }
+
+        var iejimuVardai = ["input", "input_lengths", "scales"]
+        var iejimai: [OpaquePointer?] = [vIds, vIlg, vSc]
+        if suRiba { iejimuVardai.append("trukmiu_min"); iejimai.append(vMin) }
+        if suMaks { iejimuVardai.append("trukmiu_max"); iejimai.append(vMax) }
         let isvesciuVardai = reikiaTrukmiu && turiTrukmiuRiba ? ["output", "/Ceil_output_0"] : ["output"]
         var isvestys: [OpaquePointer?] = Array(repeating: nil, count: isvesciuVardai.count)
         defer { for v in isvestys { if let v { api.ReleaseValue(v) } } }
         try ORT.cEilutes(iejimuVardai) { iv in
             try ORT.cEilutes(isvesciuVardai) { ov in
-                var iejimai: [OpaquePointer?] = suRiba ? [vIds, vIlg, vSc, vMin] : [vIds, vIlg, vSc]
                 try withExtendedLifetime(atsaukimas) {
                     try ORT.tikrink(api.Run(session, atsaukimas?.parinktys, iv, &iejimai, iejimai.count,
                                             ov, isvesciuVardai.count, &isvestys))
