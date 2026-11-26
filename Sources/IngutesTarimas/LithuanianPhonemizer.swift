@@ -14,6 +14,7 @@
 //
 // Port of piper's Lithuanian phonemizer; GPL-3.0, like piper1-gpl.
 
+import CPijus
 import Foundation
 
 public enum LithuanianPhonemizerError: Error, CustomStringConvertible {
@@ -255,6 +256,11 @@ public final class LithuanianPhonemizer {
         var result: [[String]] = []
         // VoiceOver may send decomposed letters (s + combining caron); the dictionary keys are NFC.
         var text = Self.letterDescriptions(text.precomposedStringWithCanonicalMapping)
+        // A lone letter with a stress mark (ù, á, ã, ą̃, r̃ — typing echo, reading by character):
+        // the letter name and the accent's name, "u su kairiniu kirčiu" (Eglė, 2026-11-26).
+        if shortAccentForUnknownWords, let pavadinimas = Self.kirciuotosRaidesVardas(text) {
+            text = pavadinimas
+        }
         // A lone "į" (typing echo, spelling) is the letter, not the preposition.
         if shortAccentForUnknownWords,
            text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased() == "į" {
@@ -291,15 +297,36 @@ public final class LithuanianPhonemizer {
     private func abbreviationPronunciation(_ word: String) -> String? {
         if let pronunciation = abbreviations[word] { return pronunciation }
         if Self.emphasizedWords.contains(word) { return word.lowercased() }
-        guard word == word.uppercased(), word != word.lowercased() else { return nil }
-        // A word in capitals is spelled out only when it has no vowel (LRT, GPT, BBC);
-        // abbreviations with vowels (VMI, ES) are listed in lt_santrumpos.tsv. Anything
-        // else in capitals (EGLĖ, ŠIAIP, a heading) is an ordinary word.
-        guard !word.lowercased().contains(where: { Self.lithuanianVowelLetters.contains($0) }) else {
-            return word.lowercased()
+        // A word without vowels is spelled out with our letter names in any case: LRT, GPT,
+        // and also lowercase "pvz", "žr" — espeak spelled those itself with a soft ʑ for ž/z,
+        // heard as "pvje", "jęr" (2026-11-26). Abbreviations with vowels (VMI, ES) are listed in
+        // lt_santrumpos.tsv; anything else in capitals (EGLĖ, ŠIAIP, a heading) is an ordinary word.
+        if !word.lowercased().contains(where: { Self.lithuanianVowelLetters.contains($0) }) {
+            let names = word.uppercased().compactMap { Self.letterNames[$0] }
+            return names.count == word.count ? names.joined(separator: " ") : nil
         }
-        let names = word.compactMap { Self.letterNames[$0] }
-        return names.count == word.count ? names.joined(separator: " ") : nil
+        guard word == word.uppercased(), word != word.lowercased() else { return nil }
+        return word.lowercased()
+    }
+
+
+    private static let kircioVardai: [UInt32: String] = [0x300: "su kairiniu kirčiu", 0x301: "su dešininiu kirčiu", 0x303: "su riestiniu kirčiu"]
+
+    /// "ù" → "u su kairiniu kirčiu", "Ą̃" → "a nosinė su riestiniu kirčiu"; nil, jei tai ne viena kirčiuota raidė.
+    static func kirciuotosRaidesVardas(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard t.count == 1, let c = t.first else { return nil }
+        var pagrindas = ""
+        var kirtis: String?
+        for s in String(c).decomposedStringWithCanonicalMapping.unicodeScalars {
+            if let v = kircioVardai[s.value] { kirtis = kirtis ?? v } else { pagrindas.unicodeScalars.append(s) }
+        }
+        guard let kirtis else { return nil }
+        let raide = pagrindas.precomposedStringWithCanonicalMapping.lowercased()
+        guard raide.count == 1, let r = raide.uppercased().first, let vardas = letterNames[r] else { return nil }
+        // Raidės, kurių vardą Eglė išsirinko per lt_ipa_pataisos (ą ę ų y ū r g), paliekam pačias.
+        let pilnas = ["ą", "ę", "ų", "y", "ū", "r", "g"].contains(raide) ? raide : (raide == "į" ? "i nosinė" : vardas)
+        return pilnas + " " + kirtis
     }
 
     static let lithuanianVowelLetters: Set<Character> = ["a", "ą", "e", "ę", "ė", "i", "į", "y", "o", "u", "ų", "ū"]
@@ -666,6 +693,14 @@ public final class LithuanianPhonemizer {
         if !ipaOverrides.isEmpty, let exact = ipaOverrides[String(scalars: Py.lower(word))] { return exact }
         var ipa = espeakWord(word)
         guard let entry = dictionaryEntry(word) else {
+            // Not in the dictionary: Pijus Kasparaitis's stress engine knows the word forms
+            // (tikrà, mẽtus, sumaniaũ…), where espeak only guesses (2026-11-26, with his permission).
+            if shortAccentForUnknownWords, let kirtis = Self.pijausKirtis(word) {
+                let clean = ipa.filter { !Self.stressMarks.contains($0) }
+                if Self.ipaVowelGroups(clean).count == Self.letterVowelGroups(String(scalars: word)).count {
+                    return Self.placeAccent(clean, kirtis.group, [kirtis.mark])
+                }
+            }
             // Keep espeak's own stress. The in-process espeak leaves
             // monosyllables unstressed; the espeak-ng CLI (used to build the
             // training data) marks them before the vowel - do the same.
@@ -678,6 +713,46 @@ public final class LithuanianPhonemizer {
             return ipa
         }
         return Self.placeAccent(ipa, entry.group, entry.mark)
+    }
+
+
+    // MARK: - Pijaus kirčiuotojas
+
+    private static let pijausLock = NSLock()
+    private static let cp1257 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+        CFStringEncoding(CFStringEncodings.windowsBalticRim.rawValue)))
+    private static let pijausZenklai: [UInt8: Unicode.Scalar] = [0x5E: acute, 0x7E: circumflex, 0x60: grave]  // ^ ~ `
+
+    /// Pijaus kirtis: balsių grupė (kaip letterVowelGroups) ir ženklas, arba nil, jei nerado.
+    static func pijausKirtis(_ word: Scalars) -> (group: Int, mark: Unicode.Scalar)? {
+        let zodis = String(scalars: word)
+        guard zodis.count >= 1, zodis.count < 60, var baitai = zodis.uppercased().data(using: cp1257) else { return nil }
+        guard !baitai.contains(where: { pijausZenklai[$0] != nil || $0 == 0x20 }) else { return nil }
+        baitai.append(0)
+        var isvestis = [CChar](repeating: 0, count: 1024)
+        pijausLock.lock()
+        let n = baitai.withUnsafeBytes { p in
+            pijus_kirciuok(p.bindMemory(to: CChar.self).baseAddress!, &isvestis, Int32(isvestis.count))
+        }
+        pijausLock.unlock()
+        guard n > 0 else { return nil }
+        var raidziu = 0
+        var kirtis: (Int, Unicode.Scalar)?
+        for c in isvestis.prefix(Int(n)) {
+            let b = UInt8(bitPattern: c)
+            if b == 0x0A || b == 0 { break }
+            if let m = pijausZenklai[b] {
+                if kirtis == nil, raidziu > 0 { kirtis = (raidziu - 1, m) }
+            } else {
+                raidziu += 1
+            }
+        }
+        guard let (i, m) = kirtis, raidziu == zodis.count else { return nil }
+        let grupes = letterVowelGroups(zodis)
+        if let g = grupes.firstIndex(where: { $0.contains(i) }) { return (g, m) }
+        // Tvirtagalė ant l, m, n, r (mišrusis dvigarsis) — grupė prieš ją.
+        if m == circumflex, let g = grupes.firstIndex(where: { $0.upperBound == i }) { return (g, m) }
+        return nil
     }
 
     // MARK: - espeak-ng, one word at a time

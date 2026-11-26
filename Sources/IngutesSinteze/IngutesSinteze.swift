@@ -153,7 +153,25 @@ public final class IngutesSinteze {
 
     /// Fonemų id → garso pavyzdžiai (float32, `konfigas.sampleRate` Hz, mono). `nil` = iš konfigo.
     public func sintezuok(ids: [Int64], noiseScale: Float? = nil, lengthScale: Float? = nil,
-                          noiseW: Float? = nil, atsaukimas: IngutesAtsaukimas? = nil) throws -> [Float] {
+                          noiseW: Float? = nil, atsaukimas: IngutesAtsaukimas? = nil,
+                          minTrukmes: [Float]? = nil) throws -> [Float] {
+        try sintezuokSuTrukmemis(ids: ids, noiseScale: noiseScale, lengthScale: lengthScale, noiseW: noiseW,
+                                 atsaukimas: atsaukimas, minTrukmes: minTrukmes, reikiaTrukmiu: false).garsas
+    }
+
+    /// Ar modelis turi „trukmiu_min“ įėjimą (Scripts/trukmiu_riba.py).
+    public private(set) lazy var turiTrukmiuRiba: Bool = {
+        // Įėjimas su numatytąja reikšme ORT laikomas „perrašomu inicializatoriumi“, ne įėjimu.
+        var kiek = 0
+        guard ORT.api.SessionGetOverridableInitializerCount(session, &kiek) == nil else { return false }
+        return kiek >= 1
+    }()
+
+    /// Garsas ir kiekvieno id trukmė kadrais (po apvalinimo; tik modeliui su „trukmes“ išėjimu).
+    /// - Parameter minTrukmes: mažiausia kiekvieno id trukmė kadrais (`ids.count` reikšmių, 0 — be ribos).
+    public func sintezuokSuTrukmemis(ids: [Int64], noiseScale: Float? = nil, lengthScale: Float? = nil,
+                                     noiseW: Float? = nil, atsaukimas: IngutesAtsaukimas? = nil,
+                                     minTrukmes: [Float]? = nil, reikiaTrukmiu: Bool = true) throws -> (garsas: [Float], trukmes: [Float]) {
         lock.lock()
         defer { lock.unlock() }
         let api = ORT.api
@@ -171,26 +189,40 @@ public final class IngutesSinteze {
         let vSc = try tensorius(sc, [3], ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, scBuf)
         defer { api.ReleaseValue(vSc) }
 
-        var isvestis: OpaquePointer?
-        defer { if let isvestis { api.ReleaseValue(isvestis) } }
-        try ORT.cEilutes(["input", "input_lengths", "scales"]) { iv in
-            try ORT.cEilutes(["output"]) { ov in
-                var iejimai: [OpaquePointer?] = [vIds, vIlg, vSc]
+        let suRiba = minTrukmes != nil && minTrukmes!.count == ids.count && turiTrukmiuRiba
+        let minBuf = UnsafeMutablePointer<Float>.allocate(capacity: max(ids.count, 1))
+        defer { minBuf.deallocate() }
+        let vMin = suRiba ? try tensorius(minTrukmes!, [1, 1, Int64(ids.count)], ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, minBuf) : nil
+        defer { if let vMin { api.ReleaseValue(vMin) } }
+
+        let iejimuVardai = suRiba ? ["input", "input_lengths", "scales", "trukmiu_min"] : ["input", "input_lengths", "scales"]
+        let isvesciuVardai = reikiaTrukmiu && turiTrukmiuRiba ? ["output", "/Ceil_output_0"] : ["output"]
+        var isvestys: [OpaquePointer?] = Array(repeating: nil, count: isvesciuVardai.count)
+        defer { for v in isvestys { if let v { api.ReleaseValue(v) } } }
+        try ORT.cEilutes(iejimuVardai) { iv in
+            try ORT.cEilutes(isvesciuVardai) { ov in
+                var iejimai: [OpaquePointer?] = suRiba ? [vIds, vIlg, vSc, vMin] : [vIds, vIlg, vSc]
                 try withExtendedLifetime(atsaukimas) {
-                    try ORT.tikrink(api.Run(session, atsaukimas?.parinktys, iv, &iejimai, 3, ov, 1, &isvestis))
+                    try ORT.tikrink(api.Run(session, atsaukimas?.parinktys, iv, &iejimai, iejimai.count,
+                                            ov, isvesciuVardai.count, &isvestys))
                 }
             }
         }
 
-        var duomenys: UnsafeMutableRawPointer?
-        try ORT.tikrink(api.GetTensorMutableData(isvestis, &duomenys))
-        var info: OpaquePointer?
-        try ORT.tikrink(api.GetTensorTypeAndShape(isvestis, &info))
-        var kiekis = 0
-        let st = api.GetTensorShapeElementCount(info, &kiekis)
-        api.ReleaseTensorTypeAndShapeInfo(info)
-        try ORT.tikrink(st)
-        guard let d = duomenys, kiekis > 0 else { return [] }
-        return Array(UnsafeBufferPointer(start: d.assumingMemoryBound(to: Float.self), count: kiekis))
+        func floatai(_ v: OpaquePointer?) throws -> [Float] {
+            var duomenys: UnsafeMutableRawPointer?
+            try ORT.tikrink(api.GetTensorMutableData(v, &duomenys))
+            var info: OpaquePointer?
+            try ORT.tikrink(api.GetTensorTypeAndShape(v, &info))
+            var kiekis = 0
+            let st = api.GetTensorShapeElementCount(info, &kiekis)
+            api.ReleaseTensorTypeAndShapeInfo(info)
+            try ORT.tikrink(st)
+            guard let d = duomenys, kiekis > 0 else { return [] }
+            return Array(UnsafeBufferPointer(start: d.assumingMemoryBound(to: Float.self), count: kiekis))
+        }
+        let garsas = try floatai(isvestys[0])
+        let trukmes = isvestys.count > 1 ? try floatai(isvestys[1]) : []
+        return (garsas, trukmes)
     }
 }

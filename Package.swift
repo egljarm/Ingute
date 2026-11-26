@@ -42,9 +42,16 @@ var targets: [Target] = [
             .linkedLibrary("m", .when(platforms: [.linux])),
         ]
     ),
+    // Pijaus Kasparaičio (LIEPA) kirčiuotojas nežinomiems žodžiams; su autoriaus leidimu (Sources/CPijus/LEIDIMAS.md).
+    .target(
+        name: "CPijus",
+        path: "Sources/CPijus",
+        exclude: ["LEIDIMAS.md"],
+        publicHeadersPath: "include"
+    ),
     .target(
         name: "IngutesTarimas",
-        dependencies: ["CEspeakNG"],
+        dependencies: ["CEspeakNG", "CPijus"],
         path: "Sources/IngutesTarimas",
         resources: [.copy("Data")]
     ),
