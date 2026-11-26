@@ -39,8 +39,8 @@ public final class IngutesBalsas {
     /// Mažiausia garso trukmė kadrais (1 kadras = 256 pavyzdžiai ≈ 11,6 ms), visais greičiais.
     /// Pamatuota (2026-11-26): ties modelio greičiu 2 r beveik visada gaudavo 1 kadrą, normaliai
     /// „trys“ — irgi dažnai 1, todėl r švepluodavo ar dingdavo. Reikia modelio su trukmiu_min.
-    public var minTrukmes: [String: Float] = ["r": 2, "s": 2, "ʃ": 2, "ɕ": 2, "ɭ": 3, "l": 2]
-    // Eglė: etalonas_B (r), s_C (s, š), tl_D (l: minkšta ɭ 3, kieta l 2), 2026-11-26
+    public var minTrukmes: [String: Float] = ["r": 2, "s": 2, "ʃ": 2, "ɕ": 2, "ɭ": 3, "l": 2, "ʑ": 3, "ʒ": 3]
+    // Eglė: etalonas_B (r), s_C (s, š), tl_D (l: minkšta ɭ 3, kieta l 2), z_C (ž 3: „skleidžia“ gaudavo 1), 2026-11-26
     /// r žodžio pradžioje ten, kur modelis neužkerta liežuvio ir r virsta balsiu (pamatuota 2026-11-26:
     /// „mano raktu“ r lieka −20 dB be duobės, „šis raktu“ ir „karas“ — duobė iki −45…−50 dB):
     ///  * kai ankstesnis žodis baigiasi balsiu — dviguba „rr“ (Eglė: raketa2_B sakinyje);
