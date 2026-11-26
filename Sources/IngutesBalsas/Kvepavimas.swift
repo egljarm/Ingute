@@ -244,9 +244,12 @@ public enum Kvepavimas {
     }
 
     /// Pašalina įkvėpimus iš vieno gabalo garso.
-    public static func pasalink(_ y: inout [Float], fonemos: [String]) {
+    /// Srautu: `pradzia`/`galas` — ar šis gabalėlis yra gabalo pradžia/galas (kitaip tų kraštų taisyklės netaikomos).
+    public static func pasalink(_ y: inout [Float], fonemos: [String], pradzia: Bool = true, galas: Bool = true) {
         let k = kadrai(y)
         for v in vietos(k, fonemos: fonemos, db: garsumas(y)) {
+            if !pradzia && v.lowerBound == 0 { continue }
+            if !galas && v.upperBound >= k.count { continue }
             // Kadras f apima [f·10 ms, f·10 ms + 20 ms). Gale paliekame visą paskutinio
             // balsingo kadro langą, kad nenukirstume žodžio uodegos.
             let galas = v.upperBound >= k.count

@@ -15,6 +15,8 @@ public final class IngutesBalsas {
     public static let sistemosBalsoID = "lt.eglej.ingute20261122.balsas." + teikejoBalsoID
     public static let modelioFailas = "lt_LT-ingute-medium.onnx"
     public static let konfigoFailas = "lt_LT-ingute-medium.onnx.json"
+    public static let planoFailas = "lt_LT-ingute-medium.planas.onnx"
+    public static let bangosFailas = "lt_LT-ingute-medium.banga.onnx"
 
     public let sinteze: IngutesSinteze
     public let tarimas: LithuanianPhonemizer
@@ -80,24 +82,36 @@ public final class IngutesBalsas {
     public var iprastasAukstis: Double = 180
 
     /// - Parameter modeliuKatalogas: katalogas su `lt_LT-ingute-medium.onnx`, `.onnx.data` ir `.onnx.json`.
-    public init(modeliuKatalogas: URL, gijos: Int = 1, tarimoPataisos: Bool = true) throws {
+    /// - Parameter srautu: jei kataloge yra perkirptas modelis — naudoti jį (garsas dalimis, ta pati atmintis).
+    public init(modeliuKatalogas: URL, gijos: Int = 1, tarimoPataisos: Bool = true, srautu: Bool = true) throws {
         // Modelis (ONNX sesija) ir tarimas (eSpeak + kirčių žodynas) nepriklauso vienas nuo kito,
         // todėl kraunami kartu: pabudęs balsas prakalba greičiau.
+        // Jei yra perkirptas modelis (planas + banga), garsą gamina tik jis — pilnos sesijos nekrauname.
+        let planas = modeliuKatalogas.appendingPathComponent(Self.planoFailas)
+        let banga = modeliuKatalogas.appendingPathComponent(Self.bangosFailas)
+        let konfigas = modeliuKatalogas.appendingPathComponent(Self.konfigoFailas)
+        let suSrautu = srautu && FileManager.default.fileExists(atPath: planas.path)
+            && FileManager.default.fileExists(atPath: banga.path)
         var sintezesRez: Result<IngutesSinteze, Error>?
+        var srautoRez: Result<IngutesSrautas, Error>?
         var tarimoRez: Result<LithuanianPhonemizer, Error>?
         DispatchQueue.concurrentPerform(iterations: 2) { i in
             if i == 0 {
-                sintezesRez = Result {
-                    try IngutesSinteze(
-                        modelURL: modeliuKatalogas.appendingPathComponent(Self.modelioFailas),
-                        configURL: modeliuKatalogas.appendingPathComponent(Self.konfigoFailas),
-                        gijos: gijos)
+                if suSrautu {
+                    srautoRez = Result { try IngutesSrautas(planasURL: planas, bangaURL: banga, configURL: konfigas, gijos: gijos) }
+                    sintezesRez = Result { try IngutesSinteze(tikKonfigas: konfigas) }
+                } else {
+                    sintezesRez = Result {
+                        try IngutesSinteze(modelURL: modeliuKatalogas.appendingPathComponent(Self.modelioFailas),
+                                           configURL: konfigas, gijos: gijos)
+                    }
                 }
             } else {
                 tarimoRez = Result { try LithuanianPhonemizer(useOverrides: tarimoPataisos) }
             }
         }
         sinteze = try sintezesRez!.get()
+        srautas = try srautoRez?.get()
         tarimas = try tarimoRez!.get()
     }
 
@@ -297,9 +311,79 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Srautinis modelis (planas + banga), jei kataloge yra jo failai (Scripts/skaidyk_modeli.py).
+    public private(set) var srautas: IngutesSrautas?
+    /// Pirmo gabalėlio ilgis z kadrais (1 kadras ≈ 11,6 ms garso modelio greičiu).
+    public var srautoPirmas = 40
+    /// Atsarga z kadrais iš abiejų gabalėlio pusių: su 16 garsas tapatus visam (pamatuota SNR > 120 dB).
+    public var srautoAtsarga = 16
+
+    /// Kaip `garsas`, bet ilgesnį gabalą atiduoda dalimis: pirmą — vos pagaminus jo bangą.
+    public func garsasSrautu(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil,
+                             dalis: ([Float]) -> Void) throws {
+        guard let srautas else { dalis(try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas)); return }
+        let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
+        let modelioGreitis = min(greitis, maksModelioGreitis)
+        var fonemos = kietaTDPriesL ? Self.kietaTDPriesL(g.fonemos) : g.fonemos
+        if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
+        if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        let pirmasGarsas = fonemos.first(where: { !kirciai.contains($0) && $0 != " " })
+        let priesdelis = pirmasGarsas == "r" ? (rPradziosPriesdelis ?? []) : []
+        let ids = sinteze.konfigas.ids(priesdelis + fonemos)
+        let p = try srautas.planas(
+            ids: ids, noiseScale: triuksmas, lengthScale: sinteze.konfigas.lengthScale / modelioGreitis,
+            noiseW: trukmiuTriuksmas ?? (tolygesnisSkaitymas ? 0.45 : nil),
+            minTrukmes: trukmiuRibos(ids), maxTrukmes: dvigubosRMaksimumai(ids), atsaukimas: atsaukimas)
+        guard p.kadrai > 0 else { return }
+        var nuo = 0
+        if !priesdelis.isEmpty, p.trukmes.count == ids.count {
+            nuo = min(p.kadrai, Int(p.trukmes[..<(2 + 2 * priesdelis.count)].reduce(0, +)))
+        }
+        let dalys: [Range<Int>] = p.kadrai - nuo > 2 * srautoPirmas
+            ? [nuo..<(nuo + srautoPirmas), (nuo + srautoPirmas)..<p.kadrai] : [nuo..<p.kadrai]
+        let greitinti = greitis > modelioGreitis
+        var sukaupta: [Float] = []     // apdorotas garsas prieš greitį (WSOLA eina per visą ištisai)
+        var atiduota = 0
+        let palikti = sampleRate / 10  // paskutinių 100 ms WSOLA dar gali pakeisti — juos atiduodame su kita dalimi
+        for (i, d) in dalys.enumerated() {
+            let a0 = max(0, d.lowerBound - srautoAtsarga), a1 = min(p.kadrai, d.upperBound + srautoAtsarga)
+            let w = try srautas.banga(z: p.z, kanalai: p.kanalai, kadrai: p.kadrai, nuo: a0, iki: a1, atsaukimas: atsaukimas)
+            let k0 = (d.lowerBound - a0) * srautas.pavyzdziuKadrui
+            var y = Array(w[min(k0, w.count)..<min(w.count, k0 + d.count * srautas.pavyzdziuKadrui)])
+            if i == 0 && !priesdelis.isEmpty {
+                let nuolydis = min(88, y.count)
+                for j in 0..<nuolydis { y[j] *= Float(j) / Float(nuolydis) }
+            }
+            let galas = i == dalys.count - 1
+            let apdorota = apdorok(y, g, fonemos: fonemos, modelioGreitis: modelioGreitis, tonas: tonas,
+                                   pradzia: i == 0, galas: galas)
+            var isvestis: [Float]
+            if greitinti {
+                sukaupta += apdorota
+                let visa = sutrumpinkGarsa(sukaupta, greitis: Double(greitis / modelioGreitis))
+                let iki = galas ? visa.count : max(atiduota, visa.count - palikti)
+                isvestis = Array(visa[min(atiduota, iki)..<iki])
+                atiduota = iki
+            } else {
+                isvestis = apdorota
+            }
+            if galas { isvestis.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis))) }
+            dalis(isvestis)
+        }
+    }
+
     /// Vieno gabalo garsas (float32, mono, `sampleRate`) su tyla gale.
     /// - Parameter tonas: balso aukštis (1 — įprastas; VoiceOver'io aukščio slankiklis), 0,7–1,4.
     public func garsas(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil) throws -> [Float] {
+        guard srautas != nil else { return try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) }
+        var y: [Float] = []
+        try garsasSrautu(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) { y += $0 }
+        return y
+    }
+
+    /// Senasis kelias: visas modelis viena sesija (kai perkirpto modelio nėra).
+    func garsasVisas(_ g: Gabalas, greitis: Float, tonas: Float, atsaukimas: Atsaukimas?) throws -> [Float] {
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
         let modelioGreitis = min(greitis, maksModelioGreitis)
@@ -329,10 +413,32 @@ public final class IngutesBalsas {
             let nuolydis = min(88, y.count)
             for i in 0..<nuolydis { y[i] *= Float(i) / Float(nuolydis) }
         }
+        return pabaik(apdorok(y, g, fonemos: fonemos, modelioGreitis: modelioGreitis, tonas: tonas,
+                              pradzia: true, galas: true), g, greitis: greitis, modelioGreitis: modelioGreitis)
+    }
+
+    /// Greitis (WSOLA) ir pauzė gale.
+    func pabaik(_ y0: [Float], _ g: Gabalas, greitis: Float, modelioGreitis: Float) -> [Float] {
+        var y = greitis > modelioGreitis ? sutrumpinkGarsa(y0, greitis: Double(greitis / modelioGreitis)) : y0
+        y.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis)))
+        return y
+    }
+
+    func pauzesIlgis(_ g: Gabalas, greitis: Float) -> Int {
+        let pauze = g.sakinioGalas ? pauzePoSakinio
+            : (g.fonemos.last == "," ? pauzePoKablelio : pauzeTarpGabalu)
+        return Int(Double(sampleRate) * pauze / Double(greitis))
+    }
+
+    /// Sugeneruoto garso apdorojimas: įkvėpimai, galinis priebalsis, kraštai, aukštis, greitis, pauzė.
+    /// Srautu `pradzia`/`galas` sako, ar tai pirmas/paskutinis gabalo gabalėlis.
+    func apdorok(_ y0: [Float], _ g: Gabalas, fonemos: [String], modelioGreitis: Float, tonas: Float,
+                 pradzia: Bool, galas: Bool) -> [Float] {
+        var y = y0
         if salintiKvepavimus {
-            Kvepavimas.pasalink(&y, fonemos: fonemos)
+            Kvepavimas.pasalink(&y, fonemos: fonemos, pradzia: pradzia, galas: galas)
         }
-        if g.sakinioGalas && aiskusGalinisPriebalsis {
+        if galas && g.sakinioGalas && aiskusGalinisPriebalsis {
             Kvepavimas.sustiprinkGalinįPriebalsį(&y, fonemos: fonemos)
         }
         if tolygesnisSkaitymas {
@@ -341,8 +447,8 @@ public final class IngutesBalsas {
             let riba = sampleRate * 120 / 1_000
             if let pirma = y.firstIndex(where: { abs($0) > 0.004 }),
                let paskutine = y.lastIndex(where: { abs($0) > 0.004 }) {
-                y.removeLast(min(riba, max(0, y.count - paskutine - 1 - atsarga)))
-                y.removeFirst(min(riba, max(0, pirma - atsarga)))
+                if galas { y.removeLast(min(riba, max(0, y.count - paskutine - 1 - atsarga))) }
+                if pradzia { y.removeFirst(min(riba, max(0, pirma - atsarga))) }
             }
         }
         // Aukštis: slankiklio vertė ir, jei reikia, per aukšto gabalo nuleidimas iki įprasto.
@@ -356,13 +462,6 @@ public final class IngutesBalsas {
         if abs(kartai - 1) > 0.01, let takelis {
             y = Aukstis.psola(y, kartai: kartai, takelis: takelis)
         }
-        if greitis > modelioGreitis {
-            y = sutrumpinkGarsa(y, greitis: Double(greitis / modelioGreitis))
-        }
-        let pauze = g.sakinioGalas ? pauzePoSakinio
-            : (g.fonemos.last == "," ? pauzePoKablelio : pauzeTarpGabalu)
-        let tyla = Int(Double(sampleRate) * pauze / Double(greitis))
-        y.append(contentsOf: repeatElement(0, count: tyla))
         return y
     }
 

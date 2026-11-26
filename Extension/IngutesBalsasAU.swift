@@ -322,12 +322,27 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                     // net jei ankstesnė frazė buvo nutraukta ar šis gabalas buvo kitoje frazėje.
                     let gRaktas = Self.gabaloRaktas(modelis, greitis, garsumas, g)
                     var y: [Float]
+                    var jauGroja = false
                     if let paruostas = Self.kesas.gauk(gRaktas) {
                         y = paruostas
                     } else {
-                        y = try b.garsas(g, greitis: greitis, atsaukimas: atsaukimas)
-                        if garsumas != 1 {
-                            for i in y.indices { y[i] = min(max(y[i] * garsumas, -1), 1) }
+                        // Srautu: ilgesnio gabalo pirma dalis groja, kol gaminama kita (build 84).
+                        y = []
+                        try b.garsasSrautu(g, greitis: greitis, atsaukimas: atsaukimas) { dalis in
+                            var d = dalis
+                            if garsumas != 1 {
+                                for i in d.indices { d[i] = min(max(d[i] * garsumas, -1), 1) }
+                            }
+                            y += d
+                            self.lock.lock()
+                            if self.uzklausosNr == nr { self.pavyzdziai.append(contentsOf: d) }
+                            self.lock.unlock()
+                            #if INGUTE_TIMING
+                            if i == 0 && !jauGroja {
+                                Self.irasykMatavima("req=\(pradzia) first_piece_ms=\(Self.ms(nuo: pradzia, iki: DispatchTime.now().uptimeNanoseconds))")
+                            }
+                            #endif
+                            jauGroja = true
                         }
                         if !self.atsaukta(nr) { Self.kesas.isimink(gRaktas, y) }
                     }
@@ -340,7 +355,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                         if visasGarsas!.count > GarsoKesas.maksPavyzdziuDiske { visasGarsas = nil }
                     }
                     self.lock.lock()
-                    if self.uzklausosNr == nr { self.pavyzdziai.append(contentsOf: y) }
+                    if !jauGroja && self.uzklausosNr == nr { self.pavyzdziai.append(contentsOf: y) }
                     #if INGUTE_TIMING
                     let paruosta = DispatchTime.now().uptimeNanoseconds
                     #endif
