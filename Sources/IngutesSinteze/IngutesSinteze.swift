@@ -287,7 +287,12 @@ public final class IngutesSrautas {
         try ORT.tikrink(api.CreateCpuMemoryInfo(OrtDeviceAllocator, OrtMemTypeDefault, &memInfo))
         var kiek = 0
         if ORT.api.SessionGetOverridableInitializerCount(planoSesija, &kiek) == nil { ribuKiekis = kiek }
+        var isejimu = 0
+        if ORT.api.SessionGetOutputCount(planoSesija, &isejimu) == nil { turiZaliasTrukmes = isejimu >= 3 }
     }
+
+    /// Ar planas turi „žalių“ trukmių išėjimą (/Mul_1_output_0 — prieš ribas ir apvalinimą).
+    public private(set) var turiZaliasTrukmes = false
 
     deinit {
         let api = ORT.api
@@ -341,7 +346,8 @@ public final class IngutesSrautas {
     /// Garsų planas: z [kanalai × kadrai] (eilutėmis pagal kanalą) ir kiekvieno id trukmė kadrais.
     public func planas(ids: [Int64], noiseScale: Float? = nil, lengthScale: Float? = nil, noiseW: Float? = nil,
                        minTrukmes: [Float]? = nil, maxTrukmes: [Float]? = nil,
-                       atsaukimas: IngutesAtsaukimas? = nil) throws -> (z: [Float], kanalai: Int, kadrai: Int, trukmes: [Float]) {
+                       atsaukimas: IngutesAtsaukimas? = nil, suZaliomis: Bool = false)
+        throws -> (z: [Float], kanalai: Int, kadrai: Int, trukmes: [Float], zalios: [Float]) {
         lock.lock(); defer { lock.unlock() }
         let api = ORT.api
         var idsK = ids, ilg = [Int64(ids.count)]
@@ -367,9 +373,13 @@ public final class IngutesSrautas {
                                 iejimai.append(("trukmiu_max", try tensorius(maxB.baseAddress!, baitai: maxB.count, [1, 1, Int64(ids.count)], ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT)))
                             }
                             vertes = iejimai.map { $0.1 }
-                            let r = try vykdyk(planoSesija, iejimai, ["/Mul_7_output_0", "/Ceil_output_0"], atsaukimas: atsaukimas)
+                            let zal = suZaliomis && turiZaliasTrukmes
+                            let r = try vykdyk(planoSesija, iejimai,
+                                               ["/Mul_7_output_0", "/Ceil_output_0"] + (zal ? ["/Mul_1_output_0"] : []),
+                                               atsaukimas: atsaukimas)
                             let f = r[0].forma
-                            return (r[0].duomenys, Int(f.count == 3 ? f[1] : 0), Int(f.count == 3 ? f[2] : 0), r[1].duomenys)
+                            return (r[0].duomenys, Int(f.count == 3 ? f[1] : 0), Int(f.count == 3 ? f[2] : 0), r[1].duomenys,
+                                    zal ? r[2].duomenys : [])
                         }
                     }
                 }
