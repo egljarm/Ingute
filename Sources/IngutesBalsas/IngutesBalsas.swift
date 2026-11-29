@@ -64,6 +64,9 @@ public final class IngutesBalsas {
     /// Kirčiuota ę („eɑ“): mažiausia kiekvieno jos ženklo trukmė kadrais. Mokymosi duomenyse ę būna tik
     /// nekirčiuotose galūnėse, tad kirčiuotą („sprę́sti“) modelis ištardavo trumpai. Eglė: spresti_B, 2026-11-28.
     public var kirciuotaEMin: Float? = 5
+    /// Minkšta r („rʲ“): mažiausia trukmė kadrais. „Keturiasdešimt trys“ modelis abiem r nori vos 0,26–0,29
+    /// kadro (žurnalas 2026-11-29 11:43), su 2 kadrų minimumu jos skamba per trumpai ir šveplai. Eglė: 43_B.
+    public var minkstosRMin: Float? = 3
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -290,6 +293,11 @@ public final class IngutesBalsas {
     func trukmiuRibos(_ ids: [Int64]) -> [Float]? {
         let pagalID = minTrukmiuID
         var ribos = ids.map { pagalID[$0] ?? 0 }
+        if let v = minkstosRMin {
+            for j in ids.indices where j + 2 < ids.count && idSimboliai[ids[j]] == "r" && idSimboliai[ids[j + 2]] == "ʲ" {
+                ribos[j] = max(ribos[j], v)
+            }
+        }
         if let v = kirciuotaEMin {
             var kirtis = false
             for j in ids.indices {

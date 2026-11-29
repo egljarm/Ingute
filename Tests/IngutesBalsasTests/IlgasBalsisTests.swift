@@ -26,4 +26,22 @@ final class PavieniaiZodziaiTests: XCTestCase {
         // Sakinio viduryje, ne prieš kablelį — neliečiama.
         XCTAssertEqual(IngutesBalsas.ilginkPavieniusZodzius(f("nusˌtatʲiːmai mʲiːkˋtukas")).joined(), "nusˌtatʲiːmai mʲiːkˋtukas")
     }
+
+    func testRPoPriebalsio() {
+        func r(_ x: String) -> String { IngutesBalsas.rPoPriebalsio(x.unicodeScalars.map { String($0) }).joined() }
+        XCTAssertEqual(r("inʲtʲeɡˈruotas"), "inʲtʲeɡə¹rˈuotas")
+        XCTAssertEqual(r("pabˈrʲeeʒee"), "pabə¹rʲˈeeʒee")
+        XCTAssertEqual(r("ˈtrʲiːs ˌɡraʒʲi"), "ˈtrʲiːs ˌɡraʒʲi")   // žodžio pradžia neliečiama
+    }
+
+    func testMinkstaRMinimumas() throws {
+        let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Modeliai")
+        guard let b = try? IngutesBalsas(modeliuKatalogas: katalogas, gijos: 1) else { throw XCTSkip("nėra modelio") }
+        let ids = b.sinteze.konfigas.ids(f("^ˈtrʲiːs ˈraːtas$"))
+        let ribos = try XCTUnwrap(b.trukmiuRibos(ids))
+        let r = ids.indices.filter { b.sinteze.konfigas.phonemeIDMap["r"]?.contains(ids[$0]) == true }
+        XCTAssertEqual(ribos[r[0]], 3)   // minkšta
+        XCTAssertEqual(ribos[r[1]], 2)   // kieta
+    }
 }
