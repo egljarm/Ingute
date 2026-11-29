@@ -725,7 +725,7 @@ public final class LithuanianPhonemizer {
         return shortAccentForUnknownWords ? Self.softDz(word, ipa) : ipa
     }
 
-    /// Minkšta „dz“ (Kavtaradzė, dzinguliai, Dzidas): eSpeak ją užrašo „dʑ“ — kaip minkštą „dž“ (medžiaga),
+    /// Minkštos „dz“ ir „dž“. Minkšta „dz“ (Kavtaradzė, dzinguliai, Dzidas): eSpeak ją užrašo „dʑ“ — kaip minkštą „dž“ (medžiaga),
     /// todėl girdėjosi „Kavtaradžė“ (Eglė, 2026-11-29). Kur parašyta „dz“, „dʑ“ keičiamas į „dz“ (minkšta z
     /// čia užrašoma „z“, kaip „zebras“, „Zita“). Raidžių ir IPA „dʑ“ eilė turi sutapti, kitaip neliečiama.
     static func softDz(_ word: Scalars, _ ipa: Scalars) -> Scalars {
@@ -736,12 +736,20 @@ public final class LithuanianPhonemizer {
         for i in 0..<(w.count - 2) where w[i] == "d" && (w[i + 1] == "z" || w[i + 1] == "ž") && minkstos.contains(w[i + 2]) {
             irDz.append(w[i + 1] == "z")
         }
-        guard irDz.contains(true) else { return ipa }
+        guard !irDz.isEmpty else { return ipa }
+        // „ʑ“ vietos po „d“ (tarp jų gali būti kirčio ženklas: „pradˋʑe“).
         var vietos: [Int] = []
-        for j in 0..<max(0, ipa.count - 1) where ipa[j] == "d" && ipa[j + 1] == "ʑ" { vietos.append(j) }
+        for j in 1..<max(1, ipa.count) where ipa[j] == "ʑ" &&
+            (ipa[j - 1] == "d" || (j >= 2 && stressMarks.contains(ipa[j - 1]) && ipa[j - 2] == "d")) { vietos.append(j) }
         guard vietos.count == irDz.count else { return ipa }
         var r = ipa
-        for (k, j) in vietos.enumerated() where irDz[k] { r[j + 1] = "z" }
+        // Nuo galo, nes „ʒʲ“ ilgesnis. Minkšta „dž“ — „dʒʲ“: su „dʑ“ modelis prieš i kartais tardavo „dz“
+        // („dzinsinis“), nes mokymosi duomenyse „dʑ“ reiškė ir dž, ir dz. Eglė: dz_dzinsai_C, 2026-11-29.
+        for (k, j) in vietos.enumerated().reversed() {
+            if irDz[k] { r[j] = "z" }
+            else if j + 1 < r.count, r[j + 1] == "ʲ" { r[j] = "ʒ" }
+            else { r.replaceSubrange(j...j, with: ["ʒ", "ʲ"]) }
+        }
         return r
     }
 

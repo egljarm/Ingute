@@ -223,6 +223,18 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertEqual(ipa("1,5 l"), ipa("vienas kablelis penki l"))
     }
 
+    func testMinkstosDzIrDz() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).map { $0.joined() }.joined(separator: " ") }
+        XCTAssertTrue(ipa("Kavtaradzė").contains("dzee"), ipa("Kavtaradzė"))
+        XCTAssertTrue(ipa("dzinguliai").hasPrefix("dzi"), ipa("dzinguliai"))
+        XCTAssertTrue(ipa("džinsai").contains("dʒʲɪ"), ipa("džinsai"))
+        XCTAssertTrue(ipa("pradžia").contains("dˋʒʲe"), ipa("pradžia"))
+        XCTAssertFalse(ipa("džiunglės").contains("ʲʲ"), ipa("džiunglės"))
+        XCTAssertTrue(ipa("Ordžonikidzė").contains("dʒoː") && ipa("Ordžonikidzė").contains("dzee"))
+        XCTAssertFalse(ipa("medžiaga Kavtaradzė džinsai").contains("ʑ"))
+    }
+
     func testKietasTPriesR() throws {
         let p = try LithuanianPhonemizer()
         func ipa(_ t: String) -> String { p.phonemize(t).flatMap { $0 }.joined() }
