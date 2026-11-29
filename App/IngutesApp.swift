@@ -188,7 +188,7 @@ struct PazymetiKlaida: AppIntent {
     static var description = IntentDescription("Užrašo laiką, kad būtų galima rasti, ką Ingutė ką tik perskaitė blogai.")
     static var openAppWhenRun = false
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
@@ -203,7 +203,17 @@ struct PazymetiKlaida: AppIntent {
         } else {
             try eilute.write(to: failas, options: .atomic)
         }
-        return .result(dialog: "Pažymėta")
+        // Be dialogo: su juo Komandos rodo langą su mygtuku „Atlikta“, kurį VoiceOver perskaito. Patvirtinimą
+        // ištariame patys, Ingutės balsu (Eglė, 2026-11-29).
+        let sakytojas = AVSpeechSynthesizer()
+        let frazė = AVSpeechUtterance(string: "Pažymėta")
+        frazė.voice = AVSpeechSynthesisVoice(identifier: IngutesBalsas.sistemosBalsoID) ?? AVSpeechSynthesisVoice(language: "lt-LT")
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        sakytojas.speak(frazė)
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        _ = sakytojas
+        return .result()
     }
 }
 
