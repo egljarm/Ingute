@@ -721,6 +721,31 @@ public final class LithuanianPhonemizer {
     /// One word (letters only) -> IPA with the correct pitch accent.
     func phonemizeWord(_ word: Scalars) -> Scalars {
         if !ipaOverrides.isEmpty, let exact = ipaOverrides[String(scalars: Py.lower(word))] { return exact }
+        let ipa = phonemizeWordEspeak(word)
+        return shortAccentForUnknownWords ? Self.softDz(word, ipa) : ipa
+    }
+
+    /// Minkšta „dz“ (Kavtaradzė, dzinguliai, Dzidas): eSpeak ją užrašo „dʑ“ — kaip minkštą „dž“ (medžiaga),
+    /// todėl girdėjosi „Kavtaradžė“ (Eglė, 2026-11-29). Kur parašyta „dz“, „dʑ“ keičiamas į „dz“ (minkšta z
+    /// čia užrašoma „z“, kaip „zebras“, „Zita“). Raidžių ir IPA „dʑ“ eilė turi sutapti, kitaip neliečiama.
+    static func softDz(_ word: Scalars, _ ipa: Scalars) -> Scalars {
+        let w = Py.lower(word)
+        guard w.count >= 3 else { return ipa }
+        let minkstos: Set<Unicode.Scalar> = ["i", "į", "y", "e", "ė", "ę"]
+        var irDz: [Bool] = []
+        for i in 0..<(w.count - 2) where w[i] == "d" && (w[i + 1] == "z" || w[i + 1] == "ž") && minkstos.contains(w[i + 2]) {
+            irDz.append(w[i + 1] == "z")
+        }
+        guard irDz.contains(true) else { return ipa }
+        var vietos: [Int] = []
+        for j in 0..<max(0, ipa.count - 1) where ipa[j] == "d" && ipa[j + 1] == "ʑ" { vietos.append(j) }
+        guard vietos.count == irDz.count else { return ipa }
+        var r = ipa
+        for (k, j) in vietos.enumerated() where irDz[k] { r[j + 1] = "z" }
+        return r
+    }
+
+    private func phonemizeWordEspeak(_ word: Scalars) -> Scalars {
         var ipa = espeakWord(word)
         guard let entry = dictionaryEntry(word) else {
             // Not in the dictionary: Pijus Kasparaitis's stress engine knows the word forms
