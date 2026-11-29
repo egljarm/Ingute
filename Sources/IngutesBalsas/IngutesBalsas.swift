@@ -73,6 +73,11 @@ public final class IngutesBalsas {
     /// prieš r, tylus uždarymas atitenka ženklui, o r iškart tampa balsiška — be liežuvio dūžio („šis ūbas“).
     /// Pamatuota 2026-11-28 (rūbas, ratas, rankos vs. raktu). Eglė: Bandymai/rk_B.
     public var kirtisPoPradziosR = true
+    /// r po sprogstamojo priebalsio žodžio viduryje („inʲtʲeɡˈruotas“, „pabˈrʲeeʒee“, „aɡˌrastas“): kirčio ženklas
+    /// perkeliamas už r, o tarp priebalsio ir r įterpiamas ne ilgesnis už kadrą „ə“. Tarp balsių modelis r
+    /// taria su aiškiu liežuvio dūžiu (garso įdubimas 0,05 „karas“), po priebalsio beveik be jo (0,16–0,35);
+    /// su „ə¹“ 0,07–0,19. Pamatuota 2026-11-29. Žodžio pradžios „gr“, „tr“ neliečiamos. Eglė: Bandymai/integruotas_F.
+    public var rPoPriebalsio = true
     /// Gabalui, prasidedančiam r: modeliui prieš jį duodamas šis paslėptas žodis, o jo garsas iki r
     /// nukerpamas — r ištariama lyg sakinio viduryje. `nil` — išjungta. Po tylos modelis r taria be
     /// liežuvio dūžio („raidė“, „raktu“ → „aidė“, „aktu“), po „ši“ — stipriausiai. Eglė: Bandymai/r7_C, 2026-11-26.
@@ -358,6 +363,36 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Žr. `rPoPriebalsio`: „eɡˈruo“ → „eɡə¹rˈuo“, „abˈrʲee“ → „abə¹rʲˈee“.
+    static func rPoPriebalsio(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"], sprogstamieji: Set<String> = ["ɡ", "k", "p", "t", "b", "d", "f"]
+        var r: [String] = []
+        r.reserveCapacity(f.count + 8)
+        var i = 0
+        while i < f.count {
+            // r[c] — priebalsis, po jo gal ʲ, gal kirčio ženklas, tada r
+            if sprogstamieji.contains(f[i]) {
+                var j = i + 1
+                if j < f.count, f[j] == "ʲ" { j += 1 }
+                let zenklas = j < f.count && kirciai.contains(f[j]) ? f[j] : nil
+                let rv = zenklas == nil ? j : j + 1
+                let pries = i > 0 ? f[i - 1] : " "
+                if rv < f.count, f[rv] == "r", pries != " ", pries != "^", !kirciai.contains(pries) {
+                    r += f[i..<j]
+                    r += ["ə", "¹", "r"]
+                    var k = rv + 1
+                    if k < f.count, f[k] == "ʲ" { r.append("ʲ"); k += 1 }
+                    if let zenklas { r.append(zenklas) }
+                    i = k
+                    continue
+                }
+            }
+            r.append(f[i])
+            i += 1
+        }
+        return r
+    }
+
     /// Žr. `galineEUzdaresne`: „…tʲee “ → „…tʲeeeː “, jei paskutinis skiemuo be kirčio.
     static func galineEUzdaresne(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
@@ -453,6 +488,7 @@ public final class IngutesBalsas {
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
+        if rPoPriebalsio { fonemos = Self.rPoPriebalsio(fonemos) }
         let zym = Self.trukmiuZymes(fonemos)
         fonemos = zym.fonemos
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
@@ -528,6 +564,7 @@ public final class IngutesBalsas {
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
+        if rPoPriebalsio { fonemos = Self.rPoPriebalsio(fonemos) }
         fonemos = Self.trukmiuZymes(fonemos).fonemos
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
         let pirmasGarsas = fonemos.first(where: { !kirciai.contains($0) && $0 != " " })
