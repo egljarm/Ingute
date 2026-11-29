@@ -45,7 +45,7 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertEqual(Skaiciai.isplesk("Kortelė 1234 5678 9012 3456."),
                        "Kortelė vienas du trys keturi penki šeši septyni aštuoni devyni nulis vienas du trys keturi penki šeši.")
         XCTAssertEqual(Skaiciai.isplesk("1990 ir 2000"), "tūkstantis devyni šimtai devyniasdešimt ir du tūkstančiai")
-        XCTAssertEqual(Skaiciai.isplesk("iPhone15"), "iPhone15")
+        XCTAssertEqual(Skaiciai.isplesk("iPhone15"), "iPhone penkiolika")   // anksčiau paliekama eSpeak
     }
 
     func testSkaitmenysTariamiKaipZodziai() throws {
@@ -201,6 +201,26 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertTrue(ipa("Antraštės").hasPrefix("ˌanntr"), ipa("Antraštės"))
         XCTAssertTrue(ipa("antras").hasPrefix("ˌanntr"), ipa("antras"))
         XCTAssertFalse(ipa("antrasis").contains("nn"), ipa("antrasis"))   // kirtis kitur — neliečiama
+    }
+
+    func testPrilipeSkaiciaiIrZodziai() throws {
+        let p = try LithuanianPhonemizer()
+        func ipa(_ t: String) -> String { p.phonemize(t).map { $0.joined() }.joined(separator: " ") }
+        // Žurnalas 2026-11-27…28: skaičius tarp raidžių skaitė eSpeak („šę́šiaždešimtketuri“).
+        XCTAssertEqual(ipa("float64"), ipa("float 64"))
+        XCTAssertEqual(ipa("TWK8613P"), ipa("TWK 8613 P"))
+        XCTAssertEqual(ipa("Gateway 436E20"), ipa("Gateway 436 E 20"))
+        XCTAssertEqual(ipa("31A"), ipa("31 A"))
+        XCTAssertEqual(ipa("KN-23"), ipa("KN 23"))
+        XCTAssertFalse(ipa("f30b0a9560523b").contains("mʲiɭijˈoːnai"), ipa("f30b0a9560523b"))
+        XCTAssertEqual(Skaiciai.atskirkPrilipusius("5as"), "5as")
+        XCTAssertEqual(ipa("iPhone15"), ipa("iPhone 15"))
+        XCTAssertEqual(ipa("01:07AM"), ipa("01:07 AM"))
+        // Skyrybos ženklas be tarpo: „laikais.Kitas“ buvo „laĩkais“.
+        XCTAssertEqual(ipa("laikais.Kitas"), ipa("laikais. Kitas"))
+        XCTAssertEqual(ipa("Rugsėjo 10,Pirmadienis"), ipa("Rugsėjo 10, Pirmadienis"))
+        XCTAssertEqual(ipa("gausiu.30 iš"), ipa("gausiu. 30 iš"))
+        XCTAssertEqual(ipa("1,5 l"), ipa("vienas kablelis penki l"))
     }
 
     func testKietasTPriesR() throws {

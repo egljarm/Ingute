@@ -265,6 +265,24 @@ enum Skaiciai {
     private static let minusasZodis = try! NSRegularExpression(pattern: #"(?<!\p{L})([Mm])inusas(?=\s*\d)"#)
 
     /// Tekste visus atskirus skaičius pakeičia žodžiais.
+    // Skaičius, prilipęs prie raidžių iš abiejų pusių ar viduryje kodo („TWK8613P“, „float64“, „436E20“,
+    // „f30b0a9560523b“), ar per brūkšnelį po raidžių („KN-23“). Tokių nepagaudavo nė viena taisyklė, juos
+    // skaitė eSpeak: skaičius sulipdytas į vieną žodį, kirtis savas, šešiasdešimt kaip „šę́šiaždešimt“
+    // (žurnalas 2026-11-27…28). Dabar skaičius atskiriamas tarpu ir eina per žodyną kaip visi.
+    private static let raideSkaicius = try! NSRegularExpression(pattern: #"(?<=\p{L})(?:[\-–])?(?=\d)"#)
+    private static let skaiciusRaides = try! NSRegularExpression(pattern: #"(?<=\d)(\p{L}+)"#)
+
+    static func atskirkPrilipusius(_ tekstas: String) -> String {
+        var t = tekstas
+        for m in skaiciusRaides.matches(in: t, range: NSRange(t.startIndex..., in: t)).reversed() {
+            guard let r = Range(m.range(at: 1), in: t) else { continue }
+            // „5as“, „3iosios“ — kelintinis be brūkšnelio lieka eSpeak (jei po jo ne skaitmuo).
+            if kelintinesGalunes.contains(String(t[r])), r.upperBound == t.endIndex || !t[r.upperBound].isNumber { continue }
+            t.insert(" ", at: r.lowerBound)
+        }
+        return raideSkaicius.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: " ")
+    }
+
     static func isplesk(_ tekstas: String) -> String {
         var tekstas = tekstas
         if tekstas.contains(where: \.isNumber) {
@@ -288,8 +306,9 @@ enum Skaiciai {
             // „60g“, „5G“ — skaičius ir raidės atskirai (raidės lieka kaip parašyta, vienetų neverčiam).
             // Anksčiau tokį skaičių skaitė eSpeak ir sulipdydavo („šešiasdešimtg“).
             for m in skaiciusPriesRaides.matches(in: tekstas, range: NSRange(tekstas.startIndex..., in: tekstas)).reversed() {
+                // Galūnė tik mažosiomis: „31A“, „5AS“ — kodas, ne kelintinis (anksčiau „31A“ skaitė eSpeak).
                 guard let r = Range(m.range(at: 2), in: tekstas),
-                      !kelintinesGalunes.contains(tekstas[r].lowercased()) else { continue }
+                      !kelintinesGalunes.contains(String(tekstas[r])) else { continue }
                 tekstas.insert(" ", at: r.lowerBound)
             }
         }
@@ -326,6 +345,7 @@ enum Skaiciai {
         t = skaiciusPrieZenklo.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: " $1 ")
         t = raidesPrieSkaiciaus.stringByReplacingMatches(
             in: t, range: NSRange(t.startIndex..., in: t), withTemplate: "$1 $2")
+        t = atskirkPrilipusius(t)
         t = desimtaine.stringByReplacingMatches(
             in: t, range: NSRange(t.startIndex..., in: t), withTemplate: "$1 kablelis $2")
         t = taskasTarpSkaitmenu.stringByReplacingMatches(

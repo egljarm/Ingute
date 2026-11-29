@@ -266,7 +266,7 @@ public final class LithuanianPhonemizer {
            text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased() == "į" {
             text = "i nosinė"
         }
-        if shortAccentForUnknownWords { text = Self.dottedAbbreviations(text) }
+        if shortAccentForUnknownWords { text = Self.dottedAbbreviations(Self.gluedWords(text)) }
         if shortAccentForUnknownWords { text = Self.letterSh(text) }
         if !english.isEmpty { text = englishWords(text) }
         let clock = Self.clockPattern.stringByReplacingMatches(
@@ -439,6 +439,30 @@ public final class LithuanianPhonemizer {
     ].map { (try! NSRegularExpression(pattern: "(?<!\\p{L})\($0.0)\\.(?=\\s)", options: .caseInsensitive), $0.1) }
     private static let periodBeforeCapital = try! NSRegularExpression(pattern: #"^\s+\p{Lu}"#)
 
+    // Skyrybos ženklas be tarpo po jo („laikais.Kitas“, „10,Pirmadienis“, „gausiu.30“, „laikais—tada“)
+    // sulipdo du žodžius į vieną, kurio nėra žodyne, todėl kirtį ir skaičius tada spręsdavo eSpeak
+    // („laĩkais“, „dʲˈeɕimt“; žurnalas 2026-11-28). Tarpas įterpiamas; adresai ir el. paštas neliečiami.
+    private static let gluedPunctuation: [(NSRegularExpression, String)] = [
+        (#"(?<=[\p{L}\d])([,;])(?=\p{L})"#, "$1 "),
+        (#"(?<=\p{L})([,;])(?=\d)"#, "$1 "),
+        (#"(?<=[\p{L}\d])([.!?…:])(?=\p{Lu})"#, "$1 "),
+        (#"(?<=\p{L})\.(?=\d)|(?<=\d)\.(?=\p{L})"#, ". "),
+        (#"(?<=\p{L})([—–])(?=\p{L})"#, " $1 "),
+        (#"(?<=\d)(?=(?:AM|PM|am|pm)(?!\p{L}))"#, " "),   // „01:07AM“ — kitaip laikas neatpažįstamas
+    ].map { (try! NSRegularExpression(pattern: $0.0), $0.1) }
+
+    static func gluedWords(_ text: String) -> String {
+        guard text.contains(where: { ",;.!?…:—–".contains($0) || $0.isNumber }) else { return text }
+        return text.split(separator: " ", omittingEmptySubsequences: false).map { zodis -> String in
+            var z = String(zodis)
+            if z.contains("@") || z.contains("/") || z.lowercased().contains("www.") { return z }
+            for (re, sablonas) in gluedPunctuation {
+                z = re.stringByReplacingMatches(in: z, range: NSRange(z.startIndex..., in: z), withTemplate: sablonas)
+            }
+            return z
+        }.joined(separator: " ")
+    }
+
     static func dottedAbbreviations(_ text: String) -> String {
         guard text.contains(".") else { return text }
         var out = text
@@ -484,6 +508,12 @@ public final class LithuanianPhonemizer {
                 ending = String(token[token.index(after: apostrophe)...])
             }
             var key = base.lowercased().replacingOccurrences(of: "-", with: "")
+            // „iPhone15“, „Galaxy24“ — angliškas žodis su prilipusiu skaičiumi (skaičių atskiria Skaiciai).
+            if english[key] == nil, ending.isEmpty, let d = key.firstIndex(where: \.isNumber),
+               key[d...].allSatisfy(\.isNumber), let s = english[String(key[..<d])] {
+                out.replaceSubrange(range, with: s + " " + key[d...])
+                continue
+            }
             if english[key] == nil, ending.isEmpty, dictionary[key] == nil {
                 // A Lithuanian ending without an apostrophe ("facebooke", "messengeryje"); never
                 // for a word the Lithuanian dictionary knows ("modelis" is not "mode" + "lis").
