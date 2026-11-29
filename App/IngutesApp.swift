@@ -203,16 +203,8 @@ struct PazymetiKlaida: AppIntent {
         } else {
             try eilute.write(to: failas, options: .atomic)
         }
-        // Be dialogo: su juo Komandos rodo langą su mygtuku „Atlikta“, kurį VoiceOver perskaito. Patvirtinimą
-        // ištariame patys, Ingutės balsu (Eglė, 2026-11-29).
-        let sakytojas = AVSpeechSynthesizer()
-        let frazė = AVSpeechUtterance(string: "Pažymėta")
-        frazė.voice = AVSpeechSynthesisVoice(identifier: IngutesBalsas.sistemosBalsoID) ?? AVSpeechSynthesisVoice(language: "lt-LT")
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        sakytojas.speak(frazė)
-        try? await Task.sleep(nanoseconds: 1_500_000_000)
-        _ = sakytojas
+        // Be dialogo: su juo Komandos rodo langą su mygtuku „Atlikta“, kurį VoiceOver perskaito. Fone veikiantis
+        // veiksmas pats kalbėti negali (AVSpeech tylėjo) — „Pažymėta“ ištaria komandos veiksmas „Ištarti tekstą“.
         return .result()
     }
 }
