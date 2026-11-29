@@ -175,3 +175,42 @@ struct LicencijosLangas: View {
         .navigationTitle("Balso licencija")
     }
 }
+
+#if INGUTE_ZURNALAS
+import AppIntents
+
+/// Privati versija: klaidos žymė. Eglė ją priskiria trigubam bakstelėjimui nugarėle (Nustatymai → Prieinamumas →
+/// Lietimas → Bakstelėjimas nugarėle) — išgirdus kreivą žodį, nieko rašyti nereikia. Laikas su milisekundėmis
+/// įrašomas į Library/Application Support/Ingute-zymes.txt (programos konteineryje); pagal jį žurnale
+/// (plėtinio Ingute-zurnalas.jsonl) randama, ką balsas sakė prieš tai. Programa neatsidaro.
+struct PazymetiKlaida: AppIntent {
+    static var title: LocalizedStringResource = "Pažymėti klaidą"
+    static var description = IntentDescription("Užrašo laiką, kad būtų galima rasti, ką Ingutė ką tik perskaitė blogai.")
+    static var openAppWhenRun = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+        let eilute = Data((f.string(from: Date()) + "\n").utf8)
+        let katalogas = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: true)
+        let failas = katalogas.appendingPathComponent("Ingute-zymes.txt")
+        if let h = try? FileHandle(forWritingTo: failas) {
+            defer { try? h.close() }
+            _ = try h.seekToEnd()
+            try h.write(contentsOf: eilute)
+        } else {
+            try eilute.write(to: failas, options: .atomic)
+        }
+        return .result(dialog: "Pažymėta")
+    }
+}
+
+struct IngutesSparcieji: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: PazymetiKlaida(), phrases: ["Pažymėk klaidą \(.applicationName)"],
+                    shortTitle: "Pažymėti klaidą", systemImageName: "exclamationmark.bubble")
+    }
+}
+#endif
