@@ -5,7 +5,7 @@ name: Ingute
 options:
   bundleIdPrefix: lt.eglej
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "27.0"
   createIntermediateGroups: true
 packages:
   Ingute:
