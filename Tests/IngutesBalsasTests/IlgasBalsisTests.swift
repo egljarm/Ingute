@@ -7,7 +7,8 @@ final class IlgasBalsisTests: XCTestCase {
 
     func testVienasZodis() {
         XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("nusˌtatʲiːmai."))), "nusˌtaːtʲiːmai.")
-        XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("ˌɡeras"))), "ˌɡeːras")
+        XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("ˌɡeras"))), "ˌɡeras")   // e neilginama (dėšimt)
+        XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("nusˌtatʲiːmai"))), "nusˌtaːtʲiːmai")
         // Uždaras skiemuo, dvibalsis, jau ilgas, trumpinė — neliečiama.
         XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("ˌtarpas"))), "ˌtarpas")
         XCTAssertEqual(s(IngutesBalsas.ilgasKirciuotasBalsis(f("ˌkartais"))), "ˌkartais")

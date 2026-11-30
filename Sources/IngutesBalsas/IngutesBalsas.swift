@@ -191,7 +191,8 @@ public final class IngutesBalsas {
             if fonemos[i] == " " { return fonemos }
             i += 1
         }
-        guard i < fonemos.count, ["a", "e"].contains(fonemos[i]) else { return fonemos }
+        // Tik „a“: ilgą „e“ modelis taria kaip „ė“ („dėšimt“, „kirčėvimas“, „gėras“). Eglė: vienas_zodis_B, 2026-11-30.
+        guard i < fonemos.count, fonemos[i] == "a" else { return fonemos }
         let po = i + 1
         // Ne dvibalsis ir ne jau ilgas.
         guard po < fonemos.count, !balses.contains(fonemos[po]), fonemos[po] != "ː" else { return fonemos }
