@@ -115,6 +115,7 @@ struct PagrindinisLangas: View {
                     Text("Ingutę taip pat mato kitos skaitymo programos, pavyzdžiui Voice Dream Reader ir BookFusion.")
                 }
                 Section {
+                    NavigationLink("Greičio patikra") { GreicioPatikraLangas() }
                     NavigationLink("Apie ir licencijos") { ApieLangas() }
                 }
             }
@@ -173,6 +174,128 @@ struct LicencijosLangas: View {
             Text(p).font(.footnote).textSelection(.enabled)
         }
         .navigationTitle("Balso licencija")
+    }
+}
+
+/// Greičio patikra (testuotojams, ypač kai lagina): sistema sintezuoja Ingutės balsu tuo pačiu keliu kaip VoiceOver
+/// (AVSpeechSynthesizer → Ingutės plėtinys), tik garsą atiduoda programai, o ne groja. Matuojama, po kiek ms
+/// ateina pirmas garsas ir kiek trunka visa sintezė. Rezultatus galima nukopijuoti.
+final class GreicioPatikra: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+    @Published var vyksta = false
+    @Published var rezultatas = ""
+    private let s = AVSpeechSynthesizer()
+    private var eile: [(String, Float)] = []
+    private var eilutes: [String] = []
+    // Dabartinės frazės būsena (keičiama tik pagrindinėje gijoje).
+    private var numeris = 0
+    private var tekstas = "", greitis: Float = 0
+    private var t0 = Date()
+    private var pirmas: Int?
+    private var baigta = true
+
+    static let frazes = ["Nustatymai", "Mygtukas", "Pranešimų centras, 3 pranešimai.",
+                         "Po dviejų šimtų metrų sukite kairėn, tada eikite tiesiai iki stotelės."]
+
+    override init() {
+        super.init()
+        s.delegate = self
+    }
+
+    func pradek() {
+        guard !vyksta else { return }
+        guard AVSpeechSynthesisVoice(identifier: IngutesBalsas.sistemosBalsoID) != nil else {
+            rezultatas = "Ingutės nėra sistemos balsų sąraše, patikros atlikti negaliu."
+            return
+        }
+        vyksta = true
+        rezultatas = ""
+        var info = utsname(); uname(&info)
+        let modelis = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        eilutes = ["Ingutės greičio patikra", "Telefonas: \(modelis), iOS \(UIDevice.current.systemVersion), Ingutė build \(b)",
+                   "Frazė | greitis | pirmas garsas ms | sintezė viso ms"]
+        // Du ratai: pirmasis apima ir balso užkrovimą; greitis 0,5 — įprastas, 0,75 — greitas.
+        eile = (0..<2).flatMap { _ in Self.frazes.flatMap { [($0, Float(0.5)), ($0, Float(0.75))] } }
+        kitas()
+    }
+
+    private func kitas() {
+        guard !eile.isEmpty else { baik(); return }
+        (tekstas, greitis) = eile.removeFirst()
+        numeris += 1
+        let sis = numeris
+        pirmas = nil; baigta = false
+        let u = AVSpeechUtterance(string: tekstas)
+        u.voice = AVSpeechSynthesisVoice(identifier: IngutesBalsas.sistemosBalsoID)
+        u.rate = greitis
+        t0 = Date()
+        s.write(u) { [weak self] buf in
+            guard let self else { return }
+            let dabar = Date()
+            let pcm = buf as? AVAudioPCMBuffer
+            // Ar šiame gabale jau yra girdimas garsas. (Garso trukmės neskaičiuojame: kol balsas ruošia kitą
+            // frazės dalį, sistema šiuo keliu gabalus užpildo tyla, todėl trukmė išeina klaidinga.)
+            var girdimas = false
+            if let pcm, pcm.frameLength > 0, let f = pcm.floatChannelData?[0] {
+                for i in 0..<Int(pcm.frameLength) where abs(f[i]) > 0.01 { girdimas = true; break }
+            } else if let pcm, pcm.frameLength > 0, let q = pcm.int16ChannelData?[0] {
+                for i in 0..<Int(pcm.frameLength) where abs(Int(q[i])) > 300 { girdimas = true; break }
+            }
+            DispatchQueue.main.async {
+                guard sis == self.numeris, !self.baigta else { return }
+                guard let pcm, pcm.frameLength > 0 else { self.uzbaik(""); return }
+                if self.pirmas == nil, girdimas { self.pirmas = Int(dabar.timeIntervalSince(self.t0) * 1000) }
+            }
+        }
+        // Atsarga: jei pabaigos signalas neateina, po 12 s einame toliau.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            guard let self, sis == self.numeris, !self.baigta else { return }
+            self.s.stopSpeaking(at: .immediate)
+            self.uzbaik(" | UŽSTRIGO po 12 s")
+        }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async { if !self.baigta { self.uzbaik("") } }
+    }
+
+    private func uzbaik(_ pastaba: String) {
+        guard !baigta else { return }
+        baigta = true
+        let viso = Int(Date().timeIntervalSince(t0) * 1000)
+        eilutes.append("\(tekstas) | \(greitis) | \(pirmas.map(String.init) ?? "-") | \(viso)\(pastaba)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.kitas() }
+    }
+
+    private func baik() {
+        vyksta = false
+        rezultatas = eilutes.joined(separator: "\n")
+        UIAccessibility.post(notification: .announcement, argument: "Patikra baigta")
+    }
+}
+
+struct GreicioPatikraLangas: View {
+    @StateObject private var p = GreicioPatikra()
+
+    var body: some View {
+        Form {
+            Section {
+                Text("Ingutė per sistemą sugeneruos kelias frazes, tuo pačiu keliu kaip VoiceOver, ir pamatuos, kiek laiko tai užtrunka. Garso negirdėsite. Patikra trunka apie pusę minutės.")
+                Button(p.vyksta ? "Tikrinama…" : "Pradėti patikrą") { p.pradek() }
+                    .disabled(p.vyksta)
+            }
+            if !p.rezultatas.isEmpty {
+                Section("Rezultatai") {
+                    Text(p.rezultatas).textSelection(.enabled)
+                    Button("Kopijuoti rezultatus") {
+                        UIPasteboard.general.string = p.rezultatas
+                        UIAccessibility.post(notification: .announcement, argument: "Nukopijuota")
+                    }
+                    Text("Nukopijuotus rezultatus atsiųskite Ingutės kūrėjams.")
+                }
+            }
+        }
+        .navigationTitle("Greičio patikra")
     }
 }
 
