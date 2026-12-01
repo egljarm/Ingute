@@ -362,7 +362,12 @@ public final class IngutesBalsas {
         var r = f
         var i = 0
         while i + 1 < r.count {
-            if kirciai.contains(r[i]), r[i + 1] == "r", i == 0 || r[i - 1] == " " {
+            // Žodžio pradžioje — bet kuri r; žodžio viduryje po balsio — tik minkšta r („noːˈrʲeejau“ →
+            // „noːrˈʲeejau“, kaip „rˌʲeekʲe“): kitaip r šveplė („norėjau“, „norėtų“). Eglė: re_F, 2026-12-01.
+            let pries = i > 0 ? r[i - 1] : " "
+            let pradzia = i == 0 || pries == " "
+            let poBalsio = (Kvepavimas.balses.contains(pries) || pries == "ː") && i + 2 < r.count && r[i + 2] == "ʲ"
+            if kirciai.contains(r[i]), r[i + 1] == "r", pradzia || poBalsio {
                 r.swapAt(i, i + 1)
                 i += 2
                 continue

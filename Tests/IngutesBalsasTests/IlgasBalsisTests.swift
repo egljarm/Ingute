@@ -35,6 +35,15 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(r("ˈtrʲiːs ˌɡraʒʲi"), "ˈtrʲiːs ˌɡraʒʲi")   // žodžio pradžia neliečiama
     }
 
+    func testKirtisPoR() {
+        func k(_ x: String) -> String { IngutesBalsas.kirtisPoPradziosR(x.unicodeScalars.map { String($0) }).joined() }
+        XCTAssertEqual(k("noːˈrʲeejau"), "noːrˈʲeejau")       // vidurys, minkšta r po balsio
+        XCTAssertEqual(k("ˌrʲeekʲe"), "rˌʲeekʲe")             // žodžio pradžia
+        XCTAssertEqual(k("ˌruːbas"), "rˌuːbas")
+        XCTAssertEqual(k("baˈras"), "baˈras")                 // kieta r viduryje — neliečiama
+        XCTAssertEqual(k("pabˈrʲeeʒee"), "pabˈrʲeeʒee")       // po priebalsio — tvarko rPoPriebalsio
+    }
+
     func testMinkstaRMinimumas() throws {
         let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Modeliai")
