@@ -70,6 +70,10 @@ public final class IngutesBalsas {
     /// Visos r kietos: minkštumo ženklas po r išmetamas („rʲ“ → „r“, „rˈʲ“ → „rˈ“). Minkšta r šiame modelyje
     /// dažnai išeina švepla, be liežuvio virptelėjimo („norėjau“, „trys“, „keturiasdešimt“), kieta — su juo.
     /// Eglė: r_visur_B, 2026-12-01.
+    /// Išimtis — „riu“, „rio“, „ria“ (po rʲ eina u, ʊ, o, a ar „eu“ iš „iau“): ten i yra tik minkštumas, tad
+    /// be jo dingdavo ir i („neturu“, „karuomenė“). Po balsio — kieta r ir trumpa i („tuˋrʲu“ → „turɪ¹ˋu“),
+    /// po priebalsio ir prieš „eu“ — minkšta r („ˋɡrʲuvoː“, „ɡeˈrʲeuse“ → „ɡerˈʲeuse“).
+    /// Eglė: Bandymai/riu_E_geriausia_minksta, 2026-12-01.
     public var visosRKietos = true
     /// Tvirtapradis „áu“ („bendráuti“, „jáunas“): sakinio viduryje modelis tonu kelia u ir išeina „aũ“. Užrašas
     /// „aːʊ“ (ilga a, silpna u) — „áu“ ir u nedingsta (su „aːw“ prieš t u dingdavo: „bendrati“). Eglė: au_E, 2026-12-01.
@@ -462,13 +466,30 @@ public final class IngutesBalsas {
 
     /// Žr. `visosRKietos`.
     static func visosRKietos(_ f: [String]) -> [String] {
-        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"], galiniai: Set<String> = ["u", "ʊ", "o", "a"]
         var r: [String] = []
-        r.reserveCapacity(f.count)
-        for (i, x) in f.enumerated() {
-            if x == "ʲ", i > 0, f[i - 1] == "r" { continue }
-            if x == "ʲ", i > 1, kirciai.contains(f[i - 1]), f[i - 2] == "r" { continue }
-            r.append(x)
+        r.reserveCapacity(f.count + 4)
+        var i = 0
+        while i < f.count {
+            guard f[i] == "r" else { r.append(f[i]); i += 1; continue }
+            var k = i + 1
+            var zenklas: String? = nil
+            if k < f.count, kirciai.contains(f[k]) { zenklas = f[k]; k += 1 }
+            guard k < f.count, f[k] == "ʲ" else { r.append(f[i]); i += 1; continue }
+            let n = k + 1 < f.count ? f[k + 1] : ""
+            let eu = n == "e" && k + 2 < f.count && f[k + 2] == "u"
+            if galiniai.contains(n) || eu {
+                // kirčio ženklas prieš r → už r
+                if zenklas == nil, let l = r.last, kirciai.contains(l) { zenklas = r.removeLast() }
+                let pries = r.last(where: { !kirciai.contains($0) }) ?? " "
+                let poBalsio = Kvepavimas.balses.contains(pries) || pries == "ː"
+                let z = zenklas.map { [$0] } ?? []
+                r += poBalsio && !eu ? ["r", "ɪ", "¹"] + z : ["r"] + z + ["ʲ"]
+            } else {
+                r.append("r")
+                if let zenklas { r.append(zenklas) }
+            }
+            i = k + 1
         }
         return r
     }
