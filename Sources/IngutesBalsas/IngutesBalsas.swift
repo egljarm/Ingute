@@ -71,6 +71,9 @@ public final class IngutesBalsas {
     /// dažnai išeina švepla, be liežuvio virptelėjimo („norėjau“, „trys“, „keturiasdešimt“), kieta — su juo.
     /// Eglė: r_visur_B, 2026-12-01.
     public var visosRKietos = true
+    /// Tvirtapradis „áu“ („bendráuti“, „jáunas“): sakinio viduryje modelis tonu kelia u ir išeina „aũ“. Užrašas
+    /// „aːʊ“ (ilga a, silpna u) — „áu“ ir u nedingsta (su „aːw“ prieš t u dingdavo: „bendrati“). Eglė: au_E, 2026-12-01.
+    public var tvirtapradisAU = true
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -381,6 +384,23 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Žr. `tvirtapradisAU`: „ˈ“ + skiemens pradžios priebalsiai + „au“ → „aːʊ“.
+    static func tvirtapradisAU(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        var r = f
+        var i = 0
+        while i < r.count {
+            guard r[i] == "ˈ" else { i += 1; continue }
+            var j = i + 1
+            while j < r.count, !Kvepavimas.balses.contains(r[j]), r[j] != " ", !kirciai.contains(r[j]) { j += 1 }
+            if j + 1 < r.count, r[j] == "a", r[j + 1] == "u" {
+                r.replaceSubrange(j...(j + 1), with: ["a", "ː", "ʊ"])
+            }
+            i = j + 1
+        }
+        return r
+    }
+
     /// Žr. `visosRKietos`.
     static func visosRKietos(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
@@ -516,6 +536,7 @@ public final class IngutesBalsas {
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         let modelioGreitis = min(greitis, maksModelioGreitis)
         var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
+        if tvirtapradisAU { fonemos = Self.tvirtapradisAU(fonemos) }
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
@@ -593,6 +614,7 @@ public final class IngutesBalsas {
         // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
         let modelioGreitis = min(greitis, maksModelioGreitis)
         var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
+        if tvirtapradisAU { fonemos = Self.tvirtapradisAU(fonemos) }
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
