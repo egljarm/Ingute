@@ -51,7 +51,7 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(k("nʲetuˋrʲu"), "nʲeturɪ¹ˋu")
         XCTAssertEqual(k("kuˌrʲuo"), "kurɪ¹ˌuo")
         XCTAssertEqual(k("kaˈrʲʊomʲenʲee"), "karɪ¹ˈʊomʲenʲee")
-        XCTAssertEqual(k("ɡeˈrʲeuse"), "ɡerˈʲeuse")
+        XCTAssertEqual(k("ɡeˈrʲeuse"), "ɡerˈeuse")             // riau_A
         XCTAssertEqual(k("ˌkrʲeuɕee ˋɡrʲuvoː ˋtrʲuɕʲoː"), "ˌkrʲeuɕee ˋɡrʲuvoː ˋtrʲuɕʲoː")
     }
 

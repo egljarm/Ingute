@@ -72,8 +72,9 @@ public final class IngutesBalsas {
     /// Eglė: r_visur_B, 2026-12-01.
     /// Išimtis — „riu“, „rio“, „ria“ (po rʲ eina u, ʊ, o, a ar „eu“ iš „iau“): ten i yra tik minkštumas, tad
     /// be jo dingdavo ir i („neturu“, „karuomenė“). Po balsio — kieta r ir trumpa i („tuˋrʲu“ → „turɪ¹ˋu“),
-    /// po priebalsio ir prieš „eu“ — minkšta r („ˋɡrʲuvoː“, „ɡeˈrʲeuse“ → „ɡerˈʲeuse“).
-    /// Eglė: Bandymai/riu_E_geriausia_minksta, 2026-12-01.
+    /// po priebalsio — minkšta r („ˋɡrʲuvoː“, „ˌkrʲeuɕee“). Eglė: Bandymai/riu_E_geriausia_minksta, 2026-12-01.
+    /// „iau“ po balsio — kieta r ir „eu“ be i („ɡeˈrʲeuse“ → „ɡerˈeuse“): su minkšta r skambėjo „gejausias“,
+    /// su i — „gerijausias“. Eglė: Bandymai/riau_A_kieta_r_eu, 2026-12-01.
     public var visosRKietos = true
     /// Tvirtapradis „áu“ („bendráuti“, „jáunas“): sakinio viduryje modelis tonu kelia u ir išeina „aũ“. Užrašas
     /// „aːʊ“ (ilga a, silpna u) — „áu“ ir u nedingsta (su „aːw“ prieš t u dingdavo: „bendrati“). Eglė: au_E, 2026-12-01.
@@ -484,7 +485,7 @@ public final class IngutesBalsas {
                 let pries = r.last(where: { !kirciai.contains($0) }) ?? " "
                 let poBalsio = Kvepavimas.balses.contains(pries) || pries == "ː"
                 let z = zenklas.map { [$0] } ?? []
-                r += poBalsio && !eu ? ["r", "ɪ", "¹"] + z : ["r"] + z + ["ʲ"]
+                if poBalsio { r += eu ? ["r"] + z : ["r", "ɪ", "¹"] + z } else { r += ["r"] + z + ["ʲ"] }
             } else {
                 r.append("r")
                 if let zenklas { r.append(zenklas) }
