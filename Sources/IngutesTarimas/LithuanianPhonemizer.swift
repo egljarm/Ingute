@@ -775,7 +775,26 @@ public final class LithuanianPhonemizer {
             if shortAccentForUnknownWords, let fixed = Self.shortAccent(ipa) { return fixed }
             return ipa
         }
-        return Self.placeAccent(ipa, entry.group, entry.mark)
+        let placed = Self.placeAccent(ipa, entry.group, entry.mark)
+        return shortAccentForUnknownWords ? Self.priesdelioHiatas(word, placed) : placed
+    }
+
+    /// „pra“, „nu“, „į“ + „ei“ / „ė“ (praeina, nueis, įeiti, praėjo, nuėjo): žodynas balses „aei“, „uė“
+    /// laiko viena grupe, tad riestinis kirtis nuslysdavo į žodžio pradžią („ˌpraeɪna“, „ˌnueejoː“).
+    /// „ei“ — trumpas kirtis ant i („praeˋɪna“), „ė“ — riestinis ant ė („nuˌeejoː“).
+    /// Eglė: Bandymai/ei_B_trumpas_i, e_B_riestinis, 2026-12-01 (praeis — praeis_C).
+    private static let hiatasEi = try! NSRegularExpression(pattern: "^ˌ(pra|nu|iː)e([iɪ])")
+    private static let hiatasE = try! NSRegularExpression(pattern: "^ˌ(pra|nu|iː)ee")
+    static func priesdelioHiatas(_ word: Scalars, _ ipa: Scalars) -> Scalars {
+        let w = String(scalars: Py.lower(word))
+        guard ["pra", "nu", "į"].contains(where: { p in w.hasPrefix(p + "ei") || w.hasPrefix(p + "ė") }) else { return ipa }
+        let s = String(scalars: ipa)
+        let r = NSRange(s.startIndex..., in: s)
+        if w.contains("ei") {
+            let x = hiatasEi.stringByReplacingMatches(in: s, range: r, withTemplate: "$1eˋ$2")
+            if x != s { return x.scalars }
+        }
+        return hiatasE.stringByReplacingMatches(in: s, range: r, withTemplate: "$1ˌee").scalars
     }
 
 

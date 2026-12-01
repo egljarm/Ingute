@@ -63,6 +63,14 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertEqual(p.phonemize("Wi-Fi"), p.phonemize("vaifai"))
         XCTAssertTrue(p.phonemize("Finder").flatMap { $0 }.joined().contains("ˈfainʲdʲer"))
         XCTAssertTrue(p.phonemize("Kada praeis?").flatMap { $0 }.joined().contains("praeˋis"))   // Eglė: praeis_C
+        // pra/nu/į + ei, ė: kirtis nebeslysta į pradžią (ei_B, e_B)
+        func ipa(_ x: String) -> String { p.phonemize(x).flatMap { $0 }.joined() }
+        XCTAssertTrue(ipa("Kada praeina?").contains("praeˋɪna"))
+        XCTAssertTrue(ipa("Jis nueis.").contains("nueˋis"))
+        XCTAssertTrue(ipa("Gali įeiti.").contains("iːeˋɪtʲi"))
+        XCTAssertTrue(ipa("Laikas praėjo.").contains("praˌeejoː"))
+        XCTAssertTrue(ipa("Jis nuėjo.").contains("nuˌeejoː"))
+        XCTAssertTrue(ipa("Ji įėjo.").contains("iːˌeejoː"))
         XCTAssertEqual(p.phonemize("iPhone'ui"), p.phonemize("aifonui"))
         XCTAssertEqual(p.phonemize("Atsidaryk YouTube."), p.phonemize("Atsidaryk jutub."))
         XCTAssertEqual(p.phonemize("labas"), try LithuanianPhonemizer(useOverrides: false).phonemize("labas"))
