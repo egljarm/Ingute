@@ -67,6 +67,10 @@ public final class IngutesBalsas {
     /// Minkšta r („rʲ“): mažiausia trukmė kadrais. „Keturiasdešimt trys“ modelis abiem r nori vos 0,26–0,29
     /// kadro (žurnalas 2026-11-29 11:43), su 2 kadrų minimumu jos skamba per trumpai ir šveplai. Eglė: 43_B.
     public var minkstosRMin: Float? = 3
+    /// Visos r kietos: minkštumo ženklas po r išmetamas („rʲ“ → „r“, „rˈʲ“ → „rˈ“). Minkšta r šiame modelyje
+    /// dažnai išeina švepla, be liežuvio virptelėjimo („norėjau“, „trys“, „keturiasdešimt“), kieta — su juo.
+    /// Eglė: r_visur_B, 2026-12-01.
+    public var visosRKietos = true
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -377,6 +381,19 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Žr. `visosRKietos`.
+    static func visosRKietos(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        var r: [String] = []
+        r.reserveCapacity(f.count)
+        for (i, x) in f.enumerated() {
+            if x == "ʲ", i > 0, f[i - 1] == "r" { continue }
+            if x == "ʲ", i > 1, kirciai.contains(f[i - 1]), f[i - 2] == "r" { continue }
+            r.append(x)
+        }
+        return r
+    }
+
     /// Žr. `rPoPriebalsio`: „eɡˈruo“ → „eɡə¹rˈuo“, „abˈrʲee“ → „abə¹rʲˈee“.
     static func rPoPriebalsio(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"], sprogstamieji: Set<String> = ["ɡ", "k", "p", "t", "b", "d", "f"]
@@ -498,7 +515,8 @@ public final class IngutesBalsas {
         guard let srautas else { dalis(try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas)); return }
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         let modelioGreitis = min(greitis, maksModelioGreitis)
-        var fonemos = kietaTDPriesL ? Self.kietaTDPriesL(g.fonemos) : g.fonemos
+        var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
+        if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
@@ -574,7 +592,8 @@ public final class IngutesBalsas {
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         // Ribojame modelio tempą, o likusį pagreitinimą pritaikome sugeneruotam garsui.
         let modelioGreitis = min(greitis, maksModelioGreitis)
-        var fonemos = kietaTDPriesL ? Self.kietaTDPriesL(g.fonemos) : g.fonemos
+        var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
+        if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
