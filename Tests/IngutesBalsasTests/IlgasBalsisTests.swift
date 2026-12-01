@@ -76,4 +76,16 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(ribos[r[0]], 3)   // minkšta
         XCTAssertEqual(ribos[r[1]], 2)   // kieta
     }
+
+    func testFinderGalineR() throws {
+        let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Modeliai")
+        guard let b = try? IngutesBalsas(modeliuKatalogas: katalogas, gijos: 1) else { throw XCTSkip("nėra modelio") }
+        let ids = b.sinteze.konfigas.ids(f("^ˈfainʲdʲer, ˈfainʲdʲeras ˈbaːr$"))
+        let ribos = try XCTUnwrap(b.trukmiuRibos(ids))
+        let r = ids.indices.filter { b.sinteze.konfigas.phonemeIDMap["r"]?.contains(ids[$0]) == true }
+        XCTAssertEqual(ribos[r[0]], 3)   // „Finder“
+        XCTAssertEqual(ribos[r[1]], 2)   // kitas žodis — neliečiama
+        XCTAssertEqual(ribos[r[2]], 2)
+    }
 }
