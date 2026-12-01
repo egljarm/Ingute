@@ -74,6 +74,10 @@ public final class IngutesBalsas {
     /// Tvirtapradis „áu“ („bendráuti“, „jáunas“): sakinio viduryje modelis tonu kelia u ir išeina „aũ“. Užrašas
     /// „aːʊ“ (ilga a, silpna u) — „áu“ ir u nedingsta (su „aːw“ prieš t u dingdavo: „bendrati“). Eglė: au_E, 2026-12-01.
     public var tvirtapradisAU = true
+    /// „trisdešimt…“: kirčio ženklas perkeliamas už r („ˋtrisdʲeɕimt“ → „trˋisdʲeɕimt“), r ne trumpesnė nei
+    /// 3 kadrai, i po jos — nei 2. Kai visos r kietos, r gaudavo 2 kadrus ir nesigirdėjo („231“).
+    /// Eglė: Bandymai/trisdesimt_D_r3_i2, 2026-12-01.
+    public var trisdesimtKietaR = true
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -342,6 +346,20 @@ public final class IngutesBalsas {
                 _ = k
             }
         }
+        if trisdesimtKietaR {
+            // „ t _ r _ ˋ _ i _ s _ d“: r ≥ 3, i ≥ 2
+            let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+            for j in ids.indices where j >= 2 && idSimboliai[ids[j]] == "r" && idSimboliai[ids[j - 2]] == "t" {
+                let pries = j >= 4 ? idSimboliai[ids[j - 4]] ?? "?" : " "
+                guard pries == " " || pries == "^" else { continue }
+                var k = j + 2
+                if k < ids.count, kirciai.contains(idSimboliai[ids[k]] ?? "") { k += 2 }
+                guard k + 4 < ids.count, idSimboliai[ids[k]] == "i", idSimboliai[ids[k + 2]] == "s",
+                      idSimboliai[ids[k + 4]] == "d" else { continue }
+                ribos[j] = max(ribos[j], 3)
+                ribos[k] = max(ribos[k], 2)
+            }
+        }
         ribuPriedas?(ids, &ribos)
         return ribos.contains(where: { $0 > 0 }) ? ribos : nil
     }
@@ -397,6 +415,27 @@ public final class IngutesBalsas {
                 r.replaceSubrange(j...(j + 1), with: ["a", "ː", "ʊ"])
             }
             i = j + 1
+        }
+        return r
+    }
+
+    /// Žr. `trisdesimtKietaR`.
+    static func trisdesimtKietaR(_ f: [String]) -> [String] {
+        let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
+        var r: [String] = []
+        r.reserveCapacity(f.count)
+        var i = 0
+        while i < f.count {
+            let pradzia = i == 0 || f[i - 1] == " "
+            let k = kirciai.contains(f[i]) ? i + 1 : i
+            if pradzia, k + 4 < f.count, f[k] == "t", f[k + 1] == "r", f[k + 2] == "i", f[k + 3] == "s", f[k + 4] == "d" {
+                r += ["t", "r"]
+                if k > i { r.append(f[i]) }
+                i = k + 2
+                continue
+            }
+            r.append(f[i])
+            i += 1
         }
         return r
     }
@@ -537,6 +576,7 @@ public final class IngutesBalsas {
         let modelioGreitis = min(greitis, maksModelioGreitis)
         var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
         if tvirtapradisAU { fonemos = Self.tvirtapradisAU(fonemos) }
+        if trisdesimtKietaR { fonemos = Self.trisdesimtKietaR(fonemos) }
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
@@ -615,6 +655,7 @@ public final class IngutesBalsas {
         let modelioGreitis = min(greitis, maksModelioGreitis)
         var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
         if tvirtapradisAU { fonemos = Self.tvirtapradisAU(fonemos) }
+        if trisdesimtKietaR { fonemos = Self.trisdesimtKietaR(fonemos) }
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }

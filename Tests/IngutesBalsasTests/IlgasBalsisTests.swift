@@ -49,6 +49,14 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(k("ˌmʲedʲis"), "ˌmʲedʲis")    // kiti minkšti priebalsiai lieka
     }
 
+    func testTrisdesimtKietaR() {
+        func k(_ x: String) -> String { IngutesBalsas.trisdesimtKietaR(x.unicodeScalars.map { String($0) }).joined() }
+        XCTAssertEqual(k("ˋdu ɕɪmˌtai ˋtrisdʲeɕimt ˈvʲienas"), "ˋdu ɕɪmˌtai trˋisdʲeɕimt ˈvʲienas")
+        XCTAssertEqual(k("trisdʲeɕimt"), "trisdʲeɕimt")
+        XCTAssertEqual(k("ˈtriːs"), "ˈtriːs")          // „trys“ neliečiama
+        XCTAssertEqual(k("ˈtrɪs"), "ˈtrɪs")
+    }
+
     func testKirtisPoR() {
         func k(_ x: String) -> String { IngutesBalsas.kirtisPoPradziosR(x.unicodeScalars.map { String($0) }).joined() }
         XCTAssertEqual(k("noːˈrʲeejau"), "noːrˈʲeejau")       // vidurys, minkšta r po balsio
