@@ -124,6 +124,10 @@ public final class IngutesBalsas {
     public var lygintiAuksti = false
     /// Ingutės įprastas balso aukštis (Hz), pagal kurį lyginama.
     public var iprastasAukstis: Double = 180
+    /// Garso stiprinimas (kartais). Modelis kalba ~6 dB tyliau nei Ona (vidutiniškai −23 dB prieš −17 dB),
+    /// todėl stipriname iki Onos lygio (+6,8 dB), o viršūnes švelniai apribojame (`stiprink`).
+    /// Eglė: Bandymai/garsumas_O_Ona_palyginimui, 2026-12-02.
+    public var stiprinimas: Float = 2.2
 
     /// - Parameter modeliuKatalogas: katalogas su `lt_LT-ingute-medium.onnx`, `.onnx.data` ir `.onnx.json`.
     /// - Parameter srautu: jei kataloge yra perkirptas modelis — naudoti jį (garsas dalimis, ta pati atmintis).
@@ -678,6 +682,7 @@ public final class IngutesBalsas {
             } else {
                 isvestis = apdorota
             }
+            Self.stiprink(&isvestis, stiprinimas)
             if galas { isvestis.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis))) }
             dalis(isvestis)
         }
@@ -736,8 +741,20 @@ public final class IngutesBalsas {
     /// Greitis (WSOLA) ir pauzė gale.
     func pabaik(_ y0: [Float], _ g: Gabalas, greitis: Float, modelioGreitis: Float) -> [Float] {
         var y = greitis > modelioGreitis ? sutrumpinkGarsa(y0, greitis: Double(greitis / modelioGreitis)) : y0
+        Self.stiprink(&y, stiprinimas)
         y.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis)))
         return y
+    }
+
+    /// Padaugina iš `kartai`; virš 0,8 viršūnės švelniai suspaudžiamos (tanh), kad neviršytų 1.
+    /// Be būsenos — kiekvienas pavyzdys atskirai, tad tinka ir srautui.
+    static func stiprink(_ y: inout [Float], _ kartai: Float) {
+        guard kartai != 1 else { return }
+        let k: Float = 0.8
+        for i in y.indices {
+            let x = y[i] * kartai, a = abs(x)
+            y[i] = a <= k ? x : (x < 0 ? -1 : 1) * (k + (1 - k) * tanh((a - k) / (1 - k)))
+        }
     }
 
     func pauzesIlgis(_ g: Gabalas, greitis: Float) -> Int {

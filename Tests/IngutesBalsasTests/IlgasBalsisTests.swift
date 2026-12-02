@@ -107,3 +107,13 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(ribos[r[0]], 3)
     }
 }
+
+final class StiprinimoTests: XCTestCase {
+    func testStiprinkNevirsijaVieneto() {
+        var y: [Float] = [0.1, -0.3, 0.5, -0.9, 1.0]
+        IngutesBalsas.stiprink(&y, 2.2)
+        XCTAssertEqual(y[0], 0.22, accuracy: 1e-5)
+        XCTAssertTrue(y.allSatisfy { abs($0) < 1 })
+        XCTAssertLessThan(y[3], -0.8)
+    }
+}
