@@ -40,9 +40,8 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
     //
     // Kiekviena užklausa ir kiekvienas sugeneruotas gabalas įrašomi į Library/Application Support/
     // Ingute-zurnalas.jsonl: garsai, kiek kadrų modelis norėjo pats, mūsų minimumai ir galutinės trukmės.
-    // Kešas ir išankstinis ruošimas išjungti — kiekvienas garsas generuojamas iš naujo (2026-11-27).
     #if INGUTE_ZURNALAS
-    static let naudotiKesa = false
+    static let naudotiKesa = true
     private static let zurnaloEile = DispatchQueue(label: "ingute.zurnalas", qos: .utility)
     private static let laikoFormatas: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "lt_LT"); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"; return f
@@ -68,11 +67,12 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         }
     }
     #else
-    /// Kešas išjungtas (build 87, Eglė 2026-11-28): trukmės kaskart šiek tiek atsitiktinės, o kešas
-    /// nukąstą variantą įsimindavo visam laikui (ir dažnus žodžius pasigamindavo iš anksto) — be jo
-    /// klaidų mažiau, o srautas + int8 ir taip pakankamai greiti. Kodas paliktas, jei kada grįšim.
-    static let naudotiKesa = false
+    /// Kešas buvo išjungtas (build 87, 2026-11-28): nukąstą variantą įsimindavo visam laikui.
+    /// Po r pataisų grąžintas (Eglė, 2026-12-02): gabalais, iki 500 MB diske.
+    static let naudotiKesa = true
     #endif
+    /// Dažnų frazių ruošimas iš anksto lieka išjungtas: girdi tik tai, kas jau buvo pasakyta.
+    static let ruostiIsAnksto = false
 
     #if INGUTE_TIMING
     private static let matavimuEile = DispatchQueue(label: "ingute.matavimai", qos: .utility)
@@ -318,7 +318,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         #endif
         // Jau girdėta frazė — iš karto, dar prieš sintezės eilę: joje ką tik pabudusi Ingutė
         // gali dar krautis modelį (~0,5 s), o kešui modelio nereikia.
-        if Self.naudotiKesa, let garsas = Self.kesas.gauk(raktas) {
+        if Self.naudotiKesa, let garsas = Self.kesas.gaukFraze(raktas) {
             lock.lock()
             if uzklausosNr == nr {
                 pavyzdziai = garsas
@@ -360,8 +360,8 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                 let tarimasParuostas = DispatchTime.now().uptimeNanoseconds
                 var sintezesLaikas: UInt64 = 0
                 #endif
-                // Frazę iki 5 s įsimename visą (ji gali būti ir iš kelių gabalų).
-                var visasGarsas: [Float]? = ssml.utf8.count <= 2_048 ? [] : nil
+                // Frazė įsimenama kaip jos gabalų sąrašas (pats garsas — gabalų keše).
+                var gabaluRaktai: [String] = []
                 for (i, g) in gabalai.enumerated() {
                     if self.atsaukta(nr) { return }
                     #if INGUTE_TIMING
@@ -370,6 +370,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                     // Gabalų kešas: tas pats gabalas (tie patys garsai, greitis, garsumas) — be modelio,
                     // net jei ankstesnė frazė buvo nutraukta ar šis gabalas buvo kitoje frazėje.
                     let gRaktas = Self.gabaloRaktas(modelis, greitis, garsumas, g)
+                    gabaluRaktai.append(gRaktas)
                     var y: [Float]
                     var jauGroja = false
                     if Self.naudotiKesa, let paruostas = Self.kesas.gauk(gRaktas) {
@@ -399,10 +400,6 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                     let sintezesPabaiga = DispatchTime.now().uptimeNanoseconds
                     sintezesLaikas += sintezesPabaiga - sintezesPradzia
                     #endif
-                    if visasGarsas != nil {
-                        visasGarsas!.append(contentsOf: y)
-                        if visasGarsas!.count > GarsoKesas.maksPavyzdziuDiske { visasGarsas = nil }
-                    }
                     self.lock.lock()
                     if !jauGroja && self.uzklausosNr == nr { self.pavyzdziai.append(contentsOf: y) }
                     #if INGUTE_TIMING
@@ -415,7 +412,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
                     }
                     #endif
                 }
-                if Self.naudotiKesa, let v = visasGarsas, !v.isEmpty, !self.atsaukta(nr) { Self.kesas.isimink(raktas, v) }
+                if Self.naudotiKesa, !self.atsaukta(nr) { Self.kesas.isiminkFraze(raktas, gabalai: gabaluRaktai) }
                 #if INGUTE_TIMING
                 Self.irasykMatavima("req=\(pradzia) total_generate_ms=\(Double(sintezesLaikas) / 1_000_000) chunks=\(gabalai.count)")
                 #endif
@@ -497,7 +494,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
     }
 
     static func pradekRuosima() {
-        guard naudotiKesa else { return }
+        guard naudotiKesa, ruostiIsAnksto else { return }
         ruosimoLock.lock()
         if ruosiama { ruosimoLock.unlock(); return }
         ruosiama = true

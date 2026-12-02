@@ -5,9 +5,12 @@
 // plėtinį, todėl ir ką tik pabudusi Ingutė seniai girdėtas frazes sako akimirksniu — dar
 // neįkėlusi modelio.
 //
-//  * raktas — visa VoiceOver'io užklausa (SSML su greičiu ir garsumu), failo vardas — jos SHA-256;
-//  * garsas saugomas 16 bitų (girdimai nesiskiria nuo originalo), iki 5 s frazei;
-//  * diske iki 50 MB; viršijus, seniausiai naudoti failai trinami iki 40 MB;
+//  * garsas saugomas gabalais (gabalo garsai + greitis + garsumas), failo vardas — rakto SHA-256.
+//    Tas pats gabalas („mygtukas“, „pasirinkta“) skirtingose frazėse saugomas vieną kartą;
+//  * visa VoiceOver'io frazė (SSML) saugoma tik kaip mažas sąrašas, iš kokių gabalų ji sudaryta
+//    (.idx) — ją galima paleisti dar neįkėlus modelio ir nesuskaičiavus tarimo;
+//  * garsas saugomas 16 bitų (girdimai nesiskiria nuo originalo), iki 5 s gabalui;
+//  * diske iki 500 MB (Eglė, 2026-12-02); viršijus, seniausiai naudoti failai trinami iki 450 MB;
 //  * kiekviena programos versija turi savo katalogą — po atnaujinimo seni (gal su sena tarimo
 //    klaida) garsai išmetami.
 //
@@ -19,8 +22,8 @@ import Foundation
 final class GarsoKesas {
     static let bendras = GarsoKesas()
 
-    static let maksDiske = 50 * 1024 * 1024
-    static let valytiIki = 40 * 1024 * 1024
+    static let maksDiske = 500 * 1024 * 1024
+    static let valytiIki = 450 * 1024 * 1024
     static let maksPavyzdziuDiske = 22050 * 5
     static let maksPavyzdziuAtmintyje = 30_000
     static let atmintiesDydis = 32
@@ -47,9 +50,51 @@ final class GarsoKesas {
         }
     }
 
+    private static func maisas(_ raktas: String) -> String {
+        SHA256.hash(data: Data(raktas.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
     private func failas(_ ssml: String) -> URL? {
-        let h = SHA256.hash(data: Data(ssml.utf8)).map { String(format: "%02x", $0) }.joined()
-        return katalogas?.appendingPathComponent(h + ".pcm")
+        katalogas?.appendingPathComponent(Self.maisas(ssml) + ".pcm")
+    }
+
+    private func sarasoFailas(_ raktas: String) -> URL? {
+        katalogas?.appendingPathComponent(Self.maisas(raktas) + ".idx")
+    }
+
+    /// Visos frazės garsas, surinktas iš jos gabalų, arba nil (jei frazės nėra ar kurio gabalo trūksta).
+    func gaukFraze(_ raktas: String) -> [Float]? {
+        lock.lock()
+        if let g = atmintis[raktas] {
+            if let i = tvarka.firstIndex(of: raktas) { tvarka.append(tvarka.remove(at: i)) }
+            lock.unlock()
+            return g
+        }
+        lock.unlock()
+        guard let f = sarasoFailas(raktas), let d = try? Data(contentsOf: f),
+              let tekstas = String(data: d, encoding: .utf8) else { return nil }
+        var garsas: [Float] = []
+        for h in tekstas.split(separator: "\n") {
+            guard let k = katalogas, let g = skaityk(k.appendingPathComponent(h + ".pcm")) else { return nil }
+            garsas += g
+        }
+        guard !garsas.isEmpty else { return nil }
+        idekIAtminti(raktas, garsas)
+        rasymoEile.async { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: f.path) }
+        return garsas
+    }
+
+    /// Įsimena, iš kokių gabalų (jų raktų) sudaryta frazė. Patys gabalai įsimenami atskirai.
+    func isiminkFraze(_ raktas: String, gabalai: [String]) {
+        guard !gabalai.isEmpty, raktas.utf8.count <= 4_096, let f = sarasoFailas(raktas) else { return }
+        let d = Data(gabalai.map(Self.maisas).joined(separator: "\n").utf8)
+        rasymoEile.async { try? d.write(to: f, options: .atomic) }
+    }
+
+    private func skaityk(_ f: URL) -> [Float]? {
+        guard let d = try? Data(contentsOf: f), d.count >= 2 else { return nil }
+        rasymoEile.async { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: f.path) }
+        return d.withUnsafeBytes { p in p.bindMemory(to: Int16.self).map { Float(Int16(littleEndian: $0)) / 32767 } }
     }
 
     /// Paruoštas frazės garsas arba nil. Greita: atmintis, paskui vienas mažas failas.
@@ -61,13 +106,9 @@ final class GarsoKesas {
             return g
         }
         lock.unlock()
-        guard let f = failas(ssml), let d = try? Data(contentsOf: f), d.count >= 2 else { return nil }
-        let garsas: [Float] = d.withUnsafeBytes { p in
-            p.bindMemory(to: Int16.self).map { Float(Int16(littleEndian: $0)) / 32767 }
-        }
+        // Skaitant pažymime naudotą (skaityk), kad valant seniausius jis liktų.
+        guard let f = failas(ssml), let garsas = skaityk(f) else { return nil }
         idekIAtminti(ssml, garsas)
-        // Pažymime naudotą, kad valant seniausius jis liktų.
-        rasymoEile.async { try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: f.path) }
         return garsas
     }
 
@@ -116,7 +157,7 @@ final class GarsoKesas {
         return failai.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
     }
 
-    /// Seniausiai naudoti failai trinami, kol lieka ne daugiau 40 MB.
+    /// Seniausiai naudoti failai trinami, kol lieka ne daugiau `valytiIki`.
     private func valyk() {
         guard let k = katalogas, let failai = try? FileManager.default.contentsOfDirectory(
             at: k, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey]) else { return }
