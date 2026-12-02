@@ -73,6 +73,7 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertTrue(ipa("Ji įėjo.").contains("iːˌeejoː"))
         XCTAssertTrue(ipa("Ji greitai ateis.").contains("ɡə¹rˌeɪtai"))   // Eglė: greitai_D
         XCTAssertTrue(ipa("Atsikuria nepaprastai lengvai.").contains("nʲepaprasˌtai"))   // Eglė: nepaprastai_B
+        XCTAssertTrue(ipa("Aš tikrai ateisiu.").contains("tʲɪkraˈiː"))   // Eglė: tikrai_I
         XCTAssertEqual(p.phonemize("iPhone'ui"), p.phonemize("aifonui"))
         XCTAssertEqual(p.phonemize("Atsidaryk YouTube."), p.phonemize("Atsidaryk jutub."))
         XCTAssertEqual(p.phonemize("labas"), try LithuanianPhonemizer(useOverrides: false).phonemize("labas"))
