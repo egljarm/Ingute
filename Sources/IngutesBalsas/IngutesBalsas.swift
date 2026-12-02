@@ -83,9 +83,12 @@ public final class IngutesBalsas {
     /// 3 kadrai, i po jos — nei 2. Kai visos r kietos, r gaudavo 2 kadrus ir nesigirdėjo („231“).
     /// Eglė: Bandymai/trisdesimt_D_r3_i2, 2026-12-01.
     public var trisdesimtKietaR = true
-    /// Atskirų žodžių (fonemomis, be kirčio ženklų) galinė r ne trumpesnė nei 3 kadrai — kitaip žodžio gale
-    /// ji gauna 2 kadrus ir beveik nesigirdi. „Finder“ → „fainʲdʲer“. Eglė: Bandymai/finder_B_r3, 2026-12-01.
-    public var galineRZodziuose: [[String]] = [["f", "a", "i", "n", "ʲ", "d", "ʲ", "e", "r"]]
+    /// Atskirų žodžių (fonemomis po visų pakeitimų, be kirčio ženklų) visos r ne trumpesnės nei 3 kadrai —
+    /// kitaip jos gauna 2 kadrus ir beveik nesigirdi.
+    /// „Finder“ → „fainʲdʲer“ (galinė r). Eglė: Bandymai/finder_B_r3, 2026-12-01.
+    /// „tikrina“ → „tʲikərɪna“ (sakinio viduryje r dingdavo). Eglė: Bandymai/tikrina_B_r3, 2026-12-02.
+    public var rMinZodziuose: [[String]] = [["f", "a", "i", "n", "ʲ", "d", "ʲ", "e", "r"],
+                                            ["t", "ʲ", "i", "k", "ə", "r", "ɪ", "n", "a"]]
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -368,20 +371,19 @@ public final class IngutesBalsas {
                 ribos[k] = max(ribos[k], 2)
             }
         }
-        if !galineRZodziuose.isEmpty {
+        if !rMinZodziuose.isEmpty {
             // Garsai be „_“ ir kirčio ženklų, su jų indeksais ids sąraše.
             let praleisti: Set<String> = ["_", "ˈ", "ˌ", "ˋ"]
             var g: [(j: Int, x: String)] = []
             for j in ids.indices { let x = idSimboliai[ids[j]] ?? "?"; if !praleisti.contains(x) { g.append((j, x)) } }
             let ribosZenklai: Set<String> = ["^", "$", " ", ".", ",", "!", "?", ":", ";"]
-            for zodis in galineRZodziuose where !zodis.isEmpty && zodis.count <= g.count {
+            for zodis in rMinZodziuose where !zodis.isEmpty && zodis.count <= g.count {
                 for p in 0...(g.count - zodis.count) {
                     guard p == 0 || ribosZenklai.contains(g[p - 1].x) else { continue }
                     let galas = p + zodis.count
                     guard galas == g.count || ribosZenklai.contains(g[galas].x) else { continue }
                     guard zip(zodis, g[p..<galas]).allSatisfy({ $0 == $1.x }) else { continue }
-                    let r = g[galas - 1].j
-                    ribos[r] = max(ribos[r], 3)
+                    for q in p..<galas where g[q].x == "r" { ribos[g[q].j] = max(ribos[g[q].j], 3) }
                 }
             }
         }
