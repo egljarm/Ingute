@@ -94,7 +94,8 @@ public final class IngutesBalsas {
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
     /// Eglė: Bandymai/vardai2_E, 2026-11-26.
     public var galineEUzdaresne = true
-    /// Kirčio ženklas prieš žodžio pradžios r perkeliamas už jos („ˌruːbas“ → „rˌuːbas“). Kai ženklas stovi
+    /// Kirčio ženklas prieš žodžio pradžios r ir r po balsio perkeliamas už jos („ˌruːbas“ → „rˌuːbas“,
+    /// „ɡeˌrai“ → „ɡerˌai“). Kai ženklas stovi
     /// prieš r, tylus uždarymas atitenka ženklui, o r iškart tampa balsiška — be liežuvio dūžio („šis ūbas“).
     /// Pamatuota 2026-11-28 (rūbas, ratas, rankos vs. raktu). Eglė: Bandymai/rk_B.
     public var kirtisPoPradziosR = true
@@ -418,11 +419,12 @@ public final class IngutesBalsas {
         var r = f
         var i = 0
         while i + 1 < r.count {
-            // Žodžio pradžioje — bet kuri r; žodžio viduryje po balsio — tik minkšta r („noːˈrʲeejau“ →
-            // „noːrˈʲeejau“, kaip „rˌʲeekʲe“): kitaip r šveplė („norėjau“, „norėtų“). Eglė: re_F, 2026-12-01.
+            // Žodžio pradžioje ir po balsio — bet kuri r. Minkšta r po balsio („noːˈrʲeejau“ → „noːrˈʲeejau“):
+            // kitaip r šveplė (Eglė: re_F, 2026-12-01); kieta r po balsio („ɡeˌrai“, „iːˋra“, „paˌraɕee“):
+            // kitaip r dingsta (Eglė: kirtis_r_B_niekada_pries_r, 2026-12-02).
             let pries = i > 0 ? r[i - 1] : " "
             let pradzia = i == 0 || pries == " "
-            let poBalsio = (Kvepavimas.balses.contains(pries) || pries == "ː") && i + 2 < r.count && r[i + 2] == "ʲ"
+            let poBalsio = Kvepavimas.balses.contains(pries) || pries == "ː"
             if kirciai.contains(r[i]), r[i + 1] == "r", pradzia || poBalsio {
                 r.swapAt(i, i + 1)
                 i += 2

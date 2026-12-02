@@ -68,7 +68,7 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(k("noːˈrʲeejau"), "noːrˈʲeejau")       // vidurys, minkšta r po balsio
         XCTAssertEqual(k("ˌrʲeekʲe"), "rˌʲeekʲe")             // žodžio pradžia
         XCTAssertEqual(k("ˌruːbas"), "rˌuːbas")
-        XCTAssertEqual(k("baˈras"), "baˈras")                 // kieta r viduryje — neliečiama
+        XCTAssertEqual(k("baˈras"), "barˈas")                 // kieta r po balsio — irgi (kirtis_r_B, 2026-12-02)
         XCTAssertEqual(k("pabˈrʲeeʒee"), "pabˈrʲeeʒee")       // po priebalsio — tvarko rPoPriebalsio
     }
 
@@ -93,6 +93,13 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(ribos[r[0]], 3)   // „Finder“
         XCTAssertEqual(ribos[r[1]], 2)   // kitas žodis — neliečiama
         XCTAssertEqual(ribos[r[2]], 2)
+    }
+
+    func testKirtisNiekadaPriesRPoBalsio() {
+        func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
+        XCTAssertEqual(IngutesBalsas.kirtisPoPradziosR(f("ˌkur iːˋra ˌbaras")).joined(), "ˌkur iːrˋa ˌbaras")
+        XCTAssertEqual(IngutesBalsas.kirtisPoPradziosR(f("ˋjɪs paˌraɕee")).joined(), "ˋjɪs parˌaɕee")
+        XCTAssertEqual(IngutesBalsas.kirtisPoPradziosR(f("ˈstraipsnʲiː")).joined(), "ˈstraipsnʲiː")   // po priebalsio nekeičiam
     }
 
     func testRitaMinkstaR() {
