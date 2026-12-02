@@ -436,12 +436,21 @@ public final class IngutesBalsas {
     }
 
     /// Žr. `tvirtapradisAU`: „ˈ“ + skiemens pradžios priebalsiai + „au“ → „aːʊ“.
+    /// Žodžių pradžios, kur „áu“ paliekamas paprastas: „sáulė“ su „aːʊ“ vienas žodis skambėjo „salė“.
+    /// Eglė: Bandymai/saule_B_paprastas_au, 2026-12-02.
+    static let paprastasAUZodziai: [[String]] = [["ˈ", "s", "a", "u", "ɭ", "e", "e"]]
+
     static func tvirtapradisAU(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
         var r = f
         var i = 0
         while i < r.count {
             guard r[i] == "ˈ" else { i += 1; continue }
+            let pradzia = i == 0 || [" ", "^"].contains(r[i - 1])
+            if pradzia, let z = paprastasAUZodziai.first(where: { z in
+                i + z.count <= r.count && Array(r[i..<(i + z.count)]) == z }) {
+                i += z.count; continue
+            }
             var j = i + 1
             while j < r.count, !Kvepavimas.balses.contains(r[j]), r[j] != " ", !kirciai.contains(r[j]) { j += 1 }
             if j + 1 < r.count, r[j] == "a", r[j + 1] == "u" {

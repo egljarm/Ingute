@@ -102,6 +102,12 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(IngutesBalsas.kirtisPoPradziosR(f("ˈstraipsnʲiː")).joined(), "ˈstraipsnʲiː")   // po priebalsio nekeičiam
     }
 
+    func testSaulePaprastasAU() {
+        func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
+        XCTAssertEqual(IngutesBalsas.tvirtapradisAU(f("ˈsauɭee ˌɕvʲietɕe")).joined(), "ˈsauɭee ˌɕvʲietɕe")
+        XCTAssertEqual(IngutesBalsas.tvirtapradisAU(f("ˈjaunas")).joined(), "ˈjaːʊnas")
+    }
+
     func testRitaMinkstaR() {
         func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
         XCTAssertEqual(IngutesBalsas.visosRKietos(f("mokytoja rʲɪˋta.")).joined(), "mokytoja rʲɪˋta.")
