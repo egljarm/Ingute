@@ -471,13 +471,24 @@ public final class IngutesBalsas {
         return r
     }
 
+    /// Žodžiai, kuriuose r lieka minkšta, nors `visosRKietos` (garsai kaip po tarimo, su kirčiais).
+    /// Rità: su kieta r modelis jos beveik netardavo. Eglė: Bandymai/rita_D_kaip_parasius_minksta_r, 2026-12-02.
+    static let minkstaRZodziai: [[String]] = [["r", "ʲ", "ɪ", "ˋ", "t", "a"]]
+
     /// Žr. `visosRKietos`.
     static func visosRKietos(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"], galiniai: Set<String> = ["u", "ʊ", "o", "a"]
+        let ribos: Set<String> = [" ", "^", "$", ".", ",", "!", "?", ":", ";", "-"]
         var r: [String] = []
         r.reserveCapacity(f.count + 4)
         var i = 0
         while i < f.count {
+            if f[i] == "r", ribos.contains(r.last ?? " "),
+               let z = minkstaRZodziai.first(where: { z in
+                   i + z.count <= f.count && Array(f[i..<(i + z.count)]) == z
+                       && (i + z.count == f.count || ribos.contains(f[i + z.count])) }) {
+                r += z; i += z.count; continue
+            }
             guard f[i] == "r" else { r.append(f[i]); i += 1; continue }
             var k = i + 1
             var zenklas: String? = nil

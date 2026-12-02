@@ -95,6 +95,12 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(ribos[r[2]], 2)
     }
 
+    func testRitaMinkstaR() {
+        func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
+        XCTAssertEqual(IngutesBalsas.visosRKietos(f("mokytoja rʲɪˋta.")).joined(), "mokytoja rʲɪˋta.")
+        XCTAssertEqual(IngutesBalsas.visosRKietos(f("rʲɪˋtas")).joined(), "rɪˋtas")   // kitas žodis — kieta
+    }
+
     func testTikrinaR() throws {
         let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Modeliai")
