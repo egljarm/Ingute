@@ -88,7 +88,9 @@ public final class IngutesBalsas {
     /// „Finder“ → „fainʲdʲer“ (galinė r). Eglė: Bandymai/finder_B_r3, 2026-12-01.
     /// „tikrina“ → „tʲikərɪna“ (sakinio viduryje r dingdavo). Eglė: Bandymai/tikrina_B_r3, 2026-12-02.
     public var rMinZodziuose: [[String]] = [["f", "a", "i", "n", "ʲ", "d", "ʲ", "e", "r"],
-                                            ["t", "ʲ", "i", "k", "ə", "r", "ɪ", "n", "a"]]
+                                            ["t", "ʲ", "i", "k", "ə", "r", "ɪ", "n", "a"],
+                                            // „trylika“ → „tə¹rˈiːɭɪka“ (vienas „11:13“ skambėjo „tylika“). Eglė: laikas_11_13_E, 2026-12-03.
+                                            ["t", "ə", "r", "i", "ː", "ɭ", "ɪ", "k", "a"]]
     /// Kaip rMinZodziuose, bet tik žodžio pradžia: tinka visoms formoms.
     /// „grąžin-“ → „ɡə¹raːʒ…“, r ≥ 3 (r po g dingdavo). Eglė: Bandymai/grazinimu_D_kaip_greitai_r3, 2026-12-03.
     public var rMinPradziose: [[String]] = [["ɡ", "ə", "r", "a", "ː", "ʒ"]]

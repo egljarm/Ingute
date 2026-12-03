@@ -130,7 +130,7 @@ final class PavieniaiZodziaiTests: XCTestCase {
         let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Modeliai")
         guard let b = try? IngutesBalsas(modeliuKatalogas: katalogas, gijos: 1) else { throw XCTSkip("nėra modelio") }
-        for x in ["pasiˈruːpʲɪnʲsʲu ɡə¹raːˋʒinʲɪmu.", "ɡə¹raːˈʒɪnʲtʲi"] {
+        for x in ["pasiˈruːpʲɪnʲsʲu ɡə¹raːˋʒinʲɪmu.", "ɡə¹raːˈʒɪnʲtʲi", "vʲieˈnuoɭɪka, tə¹rˈiːɭɪka.", "tə¹rˈiːɭɪka"] {
             let fon = IngutesBalsas.rPoPriebalsio(IngutesBalsas.visosRKietos(f(x)))
             let ids = b.sinteze.konfigas.ids(f("^") + IngutesBalsas.trukmiuZymes(fon).fonemos + f("$"))
             let ribos = try XCTUnwrap(b.trukmiuRibos(ids))
