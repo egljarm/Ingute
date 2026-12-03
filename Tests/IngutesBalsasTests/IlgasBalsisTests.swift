@@ -125,6 +125,19 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(r.count, 1)
         XCTAssertEqual(ribos[r[0]], 3)
     }
+
+    func testGrazinimuR3() throws {
+        let katalogas = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Modeliai")
+        guard let b = try? IngutesBalsas(modeliuKatalogas: katalogas, gijos: 1) else { throw XCTSkip("nėra modelio") }
+        for x in ["pasiˈruːpʲɪnʲsʲu ɡə¹raːˋʒinʲɪmu.", "ɡə¹raːˈʒɪnʲtʲi"] {
+            let fon = IngutesBalsas.rPoPriebalsio(IngutesBalsas.visosRKietos(f(x)))
+            let ids = b.sinteze.konfigas.ids(f("^") + IngutesBalsas.trukmiuZymes(fon).fonemos + f("$"))
+            let ribos = try XCTUnwrap(b.trukmiuRibos(ids))
+            let r = ids.indices.filter { b.sinteze.konfigas.phonemeIDMap["r"]?.contains(ids[$0]) == true }
+            XCTAssertGreaterThanOrEqual(ribos[r.last!], 3)
+        }
+    }
 }
 
 final class StiprinimoTests: XCTestCase {

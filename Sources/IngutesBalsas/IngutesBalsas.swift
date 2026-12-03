@@ -89,6 +89,9 @@ public final class IngutesBalsas {
     /// „tikrina“ → „tʲikərɪna“ (sakinio viduryje r dingdavo). Eglė: Bandymai/tikrina_B_r3, 2026-12-02.
     public var rMinZodziuose: [[String]] = [["f", "a", "i", "n", "ʲ", "d", "ʲ", "e", "r"],
                                             ["t", "ʲ", "i", "k", "ə", "r", "ɪ", "n", "a"]]
+    /// Kaip rMinZodziuose, bet tik žodžio pradžia: tinka visoms formoms.
+    /// „grąžin-“ → „ɡə¹raːʒ…“, r ≥ 3 (r po g dingdavo). Eglė: Bandymai/grazinimu_D_kaip_greitai_r3, 2026-12-03.
+    public var rMinPradziose: [[String]] = [["ɡ", "ə", "r", "a", "ː", "ʒ"]]
     /// Nekirčiuota ė žodžio gale prieš kitą žodį: modelis (ne mūsų kodas — pamatuota su įvairiu triukšmu,
     /// greičiu, be minimumų) išmoko ją trumpinti ir atverti beveik iki e, ypač po ai („Eglinskaite
     /// Prušinskienė“, „mergaite labai“). Užrašius „eeeː“ vietoj „ee“ ji uždaresnė ir pilnesnė, be kirčio.
@@ -376,7 +379,7 @@ public final class IngutesBalsas {
                 ribos[k] = max(ribos[k], 2)
             }
         }
-        if !rMinZodziuose.isEmpty {
+        if !rMinZodziuose.isEmpty || !rMinPradziose.isEmpty {
             // Garsai be „_“ ir kirčio ženklų, su jų indeksais ids sąraše.
             let praleisti: Set<String> = ["_", "ˈ", "ˌ", "ˋ"]
             var g: [(j: Int, x: String)] = []
@@ -388,6 +391,14 @@ public final class IngutesBalsas {
                     let galas = p + zodis.count
                     guard galas == g.count || ribosZenklai.contains(g[galas].x) else { continue }
                     guard zip(zodis, g[p..<galas]).allSatisfy({ $0 == $1.x }) else { continue }
+                    for q in p..<galas where g[q].x == "r" { ribos[g[q].j] = max(ribos[g[q].j], 3) }
+                }
+            }
+            for pradzia in rMinPradziose where !pradzia.isEmpty && pradzia.count <= g.count {
+                for p in 0...(g.count - pradzia.count) {
+                    guard p == 0 || ribosZenklai.contains(g[p - 1].x) else { continue }
+                    let galas = p + pradzia.count
+                    guard zip(pradzia, g[p..<galas]).allSatisfy({ $0 == $1.x }) else { continue }
                     for q in p..<galas where g[q].x == "r" { ribos[g[q].j] = max(ribos[g[q].j], 3) }
                 }
             }
