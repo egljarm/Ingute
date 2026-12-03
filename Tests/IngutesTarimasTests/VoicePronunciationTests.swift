@@ -97,6 +97,11 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertTrue(ipa("11:13").contains("tə¹rˈiːɭɪka"))   // Eglė: laikas_11_13_E
         XCTAssertTrue(ipa("Kolege iš bibliotekos, Ramune.").contains("bʲibɭʲoːˋtʲe¹koːs"))   // Eglė: bibliotekos_F
         XCTAssertTrue(ipa("Gavau daug dovanų.").contains("doːva¹nˈuː"))   // Eglė: dovanu_D
+        XCTAssertTrue(ipa("Tai dovana visam pasauliui.").contains("paˈsauɭʲui"))   // Eglė: pasauliui_B
+        XCTAssertTrue(ipa("Gera mintis.").contains("mʲɪnʲˋtʲis"))   // Eglė: mintis_B
+        XCTAssertTrue(ipa("Matau didelę pažangą.").contains("ˈpaʒanɡaː"))   // Eglė: pazanga_B
+        XCTAssertTrue(ipa("Pažanga akivaizdi.").contains("paʒanˋɡa"))   // Eglė: pazanga_galune_B
+        XCTAssertTrue(ipa("Aš tau pavydžiu.").contains("paˈvʲiːdʑʲu"))   // Eglė: pavydziu_B
         XCTAssertTrue(ipa("Turiu trylika.").contains("tə¹rˈiːɭɪka"))
         XCTAssertEqual(p.phonemize("iPhone'ui"), p.phonemize("aifonui"))
         XCTAssertEqual(p.phonemize("Atsidaryk YouTube."), p.phonemize("Atsidaryk jutub."))
