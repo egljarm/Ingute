@@ -432,6 +432,7 @@ public final class IngutesBalsas {
         var r = f
         var i = 0
         while i + 1 < r.count {
+            if let j = nekeistinoZodzioGalas(r, i) { i = j; continue }
             // Žodžio pradžioje ir po balsio — bet kuri r. Minkšta r po balsio („noːˈrʲeejau“ → „noːrˈʲeejau“):
             // kitaip r šveplė (Eglė: re_F, 2026-12-01); kieta r po balsio („ɡeˌrai“, „iːˋra“, „paˌraɕee“):
             // kitaip r dingsta (Eglė: kirtis_r_B_niekada_pries_r, 2026-12-02).
@@ -499,6 +500,21 @@ public final class IngutesBalsas {
     /// Rità: su kieta r modelis jos beveik netardavo. Eglė: Bandymai/rita_D_kaip_parasius_minksta_r, 2026-12-02.
     static let minkstaRZodziai: [[String]] = [["r", "ʲ", "ɪ", "ˋ", "t", "a"]]
 
+    /// Žodžių pradžios, kurių r nei kietinama, nei kirtis nuo jos nekeliamas (visas žodis paliekamas kaip po tarimo).
+    /// Orestas: su kieta r ir kirčiu už r e skambėjo „pusiau ė“. Eglė: Bandymai/orestai_C_minksta_r, 2026-12-03.
+    static let nekeistiRPradziose: [[String]] = [["o", "ː", "ˋ", "r", "ʲ", "e", "s", "t"], ["o", "ː", "r", "ʲ", "e", "s", "ˋ", "t"]]
+
+    /// Jei nuo `i` (žodžio pradžios) prasideda žodis iš `nekeistiRPradziose` — to žodžio pabaigos indeksas.
+    static func nekeistinoZodzioGalas(_ f: [String], _ i: Int) -> Int? {
+        let ribos: Set<String> = [" ", "^", "$", ".", ",", "!", "?", ":", ";", "-"]
+        guard i == 0 || ribos.contains(f[i - 1]),
+              nekeistiRPradziose.contains(where: { z in i + z.count <= f.count && Array(f[i..<(i + z.count)]) == z })
+        else { return nil }
+        var j = i
+        while j < f.count, !ribos.contains(f[j]) { j += 1 }
+        return j
+    }
+
     /// Žr. `visosRKietos`.
     static func visosRKietos(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"], galiniai: Set<String> = ["u", "ʊ", "o", "a"]
@@ -507,6 +523,7 @@ public final class IngutesBalsas {
         r.reserveCapacity(f.count + 4)
         var i = 0
         while i < f.count {
+            if let j = nekeistinoZodzioGalas(f, i) { r += f[i..<j]; i = j; continue }
             if f[i] == "r", ribos.contains(r.last ?? " "),
                let z = minkstaRZodziai.first(where: { z in
                    i + z.count <= f.count && Array(f[i..<(i + z.count)]) == z
