@@ -114,6 +114,7 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(k("ˌtaː oːˋrʲestai, ˈl̩aiʃkoː"), "ˌtaː oːˋrʲestai, ˈl̩aiʃkoː")
         XCTAssertEqual(k("oːrʲesˋtu"), "oːrʲesˋtu")
         XCTAssertEqual(k("noːˋrʲestai"), "noːrˋestai")   // kitas žodis — kaip visada
+        XCTAssertEqual(k("doːva¹nˈuː nʲeˌrʲeɪkʲe."), "doːva¹nˈuː nʲeˌreɪkʲe.")   // nereikia_B: kirtis prieš kietą r
     }
 
     func testRitaMinkstaR() {
