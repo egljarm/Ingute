@@ -506,7 +506,7 @@ public final class IngutesBalsas {
 
     /// Žodžių pradžios (jau po `visosRKietos`), kur kirtis lieka prieš kietą r — `kirtisPoPradziosR` jų neliečia.
     /// nereĩkia: su kirčiu už r r skambėjo kaip v. Eglė: Bandymai/nereikia_B_kaip_anksciau, 2026-12-03.
-    static let kirtisPriesRPradziose: [[String]] = [["n", "ʲ", "e", "ˌ", "r", "e", "ɪ", "k"]]
+    static let kirtisPriesRPradziose: [[String]] = [["n", "ʲ", "e", "ˌ", "r", "e", "ɪ", "k"], ["ˌ", "r", "a", "ɡ", "a", "n", "o", "ː", "m"]]
 
     /// Jei nuo `i` (žodžio pradžios) prasideda žodis iš `sarasas` — to žodžio pabaigos indeksas.
     static func nekeistinoZodzioGalas(_ f: [String], _ i: Int, _ sarasas: [[String]] = nekeistiRPradziose) -> Int? {

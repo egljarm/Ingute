@@ -115,6 +115,8 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(k("oːrʲesˋtu"), "oːrʲesˋtu")
         XCTAssertEqual(k("noːˋrʲestai"), "noːrˋestai")   // kitas žodis — kaip visada
         XCTAssertEqual(k("doːva¹nˈuː nʲeˌrʲeɪkʲe."), "doːva¹nˈuː nʲeˌreɪkʲe.")   // nereikia_B: kirtis prieš kietą r
+        XCTAssertEqual(k("ˈtoːm ˌraɡanoːm ˈir"), "ˈtoːm ˌraɡanoːm ˈir")   // raganom_B: kirtis prieš r
+        XCTAssertEqual(k("ˌraɡanoːs"), "rˌaɡanoːs")   // kitos formos — kaip visada
     }
 
     func testRitaMinkstaR() {
