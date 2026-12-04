@@ -692,6 +692,11 @@ public final class IngutesBalsas {
     public var zvilgsnioZodziai = 1
     /// Jei po grupės liktų tiek ar mažiau žodžių — jie prijungiami prie šios grupės (0 — niekada).
     public var prijungtiLikuti = 2
+    /// Ar nukirpti tylią kitos grupės pradžią (atsargiai: gali nukąsti minkštą pradžią, pvz. „j“).
+    public var apkirptiGrupesPradzia = false
+    /// Jei > 0 — du greta esantys žodžiai, kurių kiekvienas turi ne daugiau tiek garsų,
+    /// niekada neatskiriami į skirtingas grupes (Eglė, 2026-12-04: „su ja“).
+    public var trumpuZodziuIlgis = 3
 
     /// Kaip `garsas`, bet ilgesnį gabalą atiduoda dalimis: pirmą — vos pagaminus jo bangą.
     public func garsasSrautu(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil,
@@ -709,7 +714,14 @@ public final class IngutesBalsas {
         let slenkstis: Float = 0.02, atsarga = sampleRate / 200
         var i = 0
         while i < zodziai.count {
-            let ilgis = zodziai.count - (i + n) <= prijungtiLikuti ? zodziai.count - i : n
+            var ilgis = n
+            if trumpuZodziuIlgis > 0 {
+                let zymes: Set<String> = ["ˈ", "ˌ", "ˋ", "ː", "ʲ", "¹", ".", ",", "!", "?", ":", ";"]
+                func trumpas(_ z: [String]) -> Bool { z.filter { !zymes.contains($0) }.count <= trumpuZodziuIlgis }
+                while i + ilgis < zodziai.count, trumpas(zodziai[i + ilgis - 1]), trumpas(zodziai[i + ilgis]),
+                      !skyrybos.contains(zodziai[i + ilgis - 1].last ?? "") { ilgis += 1 }
+            }
+            if zodziai.count - (i + ilgis) <= prijungtiLikuti { ilgis = zodziai.count - i }
             let grupe = Array(zodziai[i..<min(i + ilgis, zodziai.count)]); i += ilgis
             let paskutine = i >= zodziai.count
             var x = Array(grupe.joined(separator: [" "]))
@@ -729,7 +741,7 @@ public final class IngutesBalsas {
                 let k = min(y.count, Int(Double(sampleRate) * kirpimoNuolydis))
                 for j in 0..<k { y[y.count - k + j] *= Float(k - j) / Float(k) }
             }
-            if let a = y.firstIndex(where: { abs($0) > slenkstis }) { y.removeFirst(max(0, a - atsarga)) }
+            if apkirptiGrupesPradzia, let a = y.firstIndex(where: { abs($0) > slenkstis }) { y.removeFirst(max(0, a - atsarga)) }
             if i > grupe.count {
                 let k = min(y.count, Int(Double(sampleRate) * grupesPradziosNuolydis))
                 for j in 0..<k { y[j] *= Float(j) / Float(k) }
