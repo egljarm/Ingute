@@ -672,10 +672,50 @@ public final class IngutesBalsas {
         return r
     }()
 
+    /// Jei > 0 — gabalas kuriamas grupėmis po tiek žodžių (Eglė, 2026-12-04, „grupes_F“):
+    /// kiekviena grupė modeliui duodama su vienu sekančiu žodžiu (kad intonacija nenusileistų
+    /// kaip sakinio gale), o to žodžio garsas nukerpamas — jis ištariamas kitoje grupėje.
+    /// Taip vieno žodžio pataisa mažiau keičia tolimesnių žodžių tarimą.
+    public var grupemisPoZodzius = 3
+
     /// Kaip `garsas`, bet ilgesnį gabalą atiduoda dalimis: pirmą — vos pagaminus jo bangą.
     public func garsasSrautu(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil,
                              dalis: ([Float]) -> Void) throws {
-        guard let srautas else { dalis(try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas)); return }
+        guard srautas != nil else { dalis(try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas)); return }
+        let n = grupemisPoZodzius
+        var zodziai: [[String]] = [[]]
+        for x in g.fonemos { if x == " " { zodziai.append([]) } else { zodziai[zodziai.count - 1].append(x) } }
+        zodziai.removeAll { $0.isEmpty }
+        guard n > 0, zodziai.count > n + 1 else {
+            _ = try srautuVienas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas, zvilgsnis: false, dalis: dalis)
+            return
+        }
+        let skyrybos: Set<String> = [".", ",", "!", "?", ":", ";"]
+        let slenkstis: Float = 0.02, atsarga = sampleRate / 200
+        var i = 0
+        while i < zodziai.count {
+            let grupe = Array(zodziai[i..<min(i + n, zodziai.count)]); i += n
+            let paskutine = i >= zodziai.count
+            var x = Array(grupe.joined(separator: [" "]))
+            let zvilgsnis = !paskutine && !skyrybos.contains(x.last ?? "")
+            if zvilgsnis { x += [" "] + zodziai[i] }
+            let gg = Gabalas(fonemos: x, sakinioGalas: paskutine && g.sakinioGalas)
+            var y: [Float] = []
+            let info = try srautuVienas(gg, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas,
+                                        zvilgsnis: zvilgsnis) { y += $0 }
+            if zvilgsnis, let (riba, viso) = info, viso > 0 {
+                y = Array(y.prefix(Int(Float(y.count) * riba / viso)))
+            }
+            if let a = y.firstIndex(where: { abs($0) > slenkstis }) { y.removeFirst(max(0, a - atsarga)) }
+            if !y.isEmpty { dalis(y) }
+        }
+    }
+
+    /// Vienas modelio iškvietimas. Jei `zvilgsnis` — grąžina (kadras ties paskutiniu tarpu, visi kadrai),
+    /// o garsas atiduodamas be pauzės gale.
+    private func srautuVienas(_ g: Gabalas, greitis: Float, tonas: Float, atsaukimas: Atsaukimas?,
+                              zvilgsnis: Bool, dalis: ([Float]) -> Void) throws -> (Float, Float)? {
+        guard let srautas else { return nil }
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         let modelioGreitis = min(greitis, maksModelioGreitis)
         var fonemos = visosRKietos ? Self.visosRKietos(g.fonemos) : g.fonemos
@@ -699,7 +739,7 @@ public final class IngutesBalsas {
             noiseW: trukmiuTriuksmas ?? (tolygesnisSkaitymas ? 0.45 : nil),
             minTrukmes: trukmiuRibos(ids), maxTrukmes: maksimumai(ids, zymes: zymes), atsaukimas: atsaukimas,
             suZaliomis: trukmiuStebetojas != nil)
-        guard p.kadrai > 0 else { return }
+        guard p.kadrai > 0 else { return nil }
         if let stebetojas = trukmiuStebetojas {
             stebetojas(TrukmiuIrasas(
                 simboliai: ids.map { idSimboliai[$0] ?? "?" }, zalios: p.zalios,
@@ -739,9 +779,13 @@ public final class IngutesBalsas {
                 isvestis = apdorota
             }
             Self.stiprink(&isvestis, stiprinimas)
-            if galas { isvestis.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis))) }
+            if galas && !zvilgsnis { isvestis.append(contentsOf: repeatElement(0, count: pauzesIlgis(g, greitis: greitis))) }
             dalis(isvestis)
         }
+        guard zvilgsnis, p.trukmes.count == ids.count, let tarpas = ids.lastIndex(where: { idSimboliai[$0] == " " })
+        else { return nil }
+        let riba = p.trukmes[..<tarpas].reduce(0, +) + p.trukmes[tarpas] / 2 - Float(nuo)
+        return (riba, Float(p.kadrai - nuo))
     }
 
     /// Vieno gabalo garsas (float32, mono, `sampleRate`) su tyla gale.
