@@ -73,7 +73,7 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertTrue(ipa("Ji įėjo.").contains("iːˌeejoː"))
         XCTAssertTrue(ipa("Ji greitai ateis.").contains("ɡə¹rˌeɪtai"))   // Eglė: greitai_D
         XCTAssertTrue(ipa("Atsikuria nepaprastai lengvai.").contains("nʲepaprasˌtai"))   // Eglė: nepaprastai_B
-        XCTAssertTrue(ipa("Aš tikrai ateisiu.").contains("tʲɪkraˈiː"))   // Eglė: tikrai_I
+        XCTAssertTrue(ipa("Aš tikrai ateisiu.").contains("tʲɪˌkrai"))   // Eglė: tikrai_K (kaip vaikai)
         XCTAssertTrue(ipa("Jobanos tos r.").contains("ˋjoːbanoːs"))   // Eglė: jobanos_B
         XCTAssertTrue(ipa("Daug jobanų klaidų.").contains("ˋjoːbanuː"))   // Eglė: jobanas_visos_formos
         XCTAssertTrue(ipa("Šito varianto nereikia.").contains("varʲijˈantoː"))   // Eglė: varianto_B
