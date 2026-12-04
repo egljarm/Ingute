@@ -241,7 +241,13 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         get {
             // Kiekvienas variantas — atskiras balsas iOS sąraše (žr. Modelis.swift). Kai kurios programos
             // (pvz. Voice Dream Reader) balsų be lyties nerodo, todėl visi — moteriški.
-            Modelis.allCases.map { m in
+            // „Ingutė grupėmis“ — tik privačioje Eglės versijoje (TestFlight jos nerodo, 2026-12-04).
+            #if INGUTE_ZURNALAS
+            let modeliai = Modelis.allCases
+            #else
+            let modeliai: [Modelis] = [.originalas]
+            #endif
+            return modeliai.map { m in
                 let balsas = AVSpeechSynthesisProviderVoice(name: m.vardas, identifier: m.teikejoID,
                                                             primaryLanguages: ["lt-LT"], supportedLanguages: ["lt-LT"])
                 balsas.gender = .female
