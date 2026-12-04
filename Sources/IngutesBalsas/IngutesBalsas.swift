@@ -681,11 +681,17 @@ public final class IngutesBalsas {
     public var tarpasTarpGrupiu = 0.0
     /// Tas pats, kai grupės paskutinis žodis baigiasi „s“ (Eglė, 2026-12-04: 35 ms).
     public var tarpasPoS = 0.035
+    /// Tas pats, kai grupės paskutinis žodis baigiasi trumpa „u“ (ne „uː“).
+    public var tarpasPoTrumposU = 0.035
     /// Grupės garso galo nuolydis sekundėmis ties kirpimu (kad nebūtų „trakšt“), ir pradžios nuolydis kitai grupei.
     public var kirpimoNuolydis = 0.01
     public var grupesPradziosNuolydis = 0.003
     /// Kiek tarpo tarp žodžių (0…1) palikti grupei prieš kirpimą; 1 — visą tarpą ir po jo einantį „_“.
     public var kirptiTarpoDalis: Float = 0.5
+    /// Kiek sekančių žodžių duoti modeliui kaip kontekstą (jie nukerpami).
+    public var zvilgsnioZodziai = 1
+    /// Jei po grupės liktų tiek ar mažiau žodžių — jie prijungiami prie šios grupės (0 — niekada).
+    public var prijungtiLikuti = 2
 
     /// Kaip `garsas`, bet ilgesnį gabalą atiduoda dalimis: pirmą — vos pagaminus jo bangą.
     public func garsasSrautu(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil,
@@ -696,44 +702,52 @@ public final class IngutesBalsas {
         for x in g.fonemos { if x == " " { zodziai.append([]) } else { zodziai[zodziai.count - 1].append(x) } }
         zodziai.removeAll { $0.isEmpty }
         guard n > 0, zodziai.count > n + 1 else {
-            try srautuVienas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas, zvilgsnis: false, dalis: dalis)
+            try srautuVienas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas, konteksto: 0, dalis: dalis)
             return
         }
         let skyrybos: Set<String> = [".", ",", "!", "?", ":", ";"]
         let slenkstis: Float = 0.02, atsarga = sampleRate / 200
         var i = 0
         while i < zodziai.count {
-            let grupe = Array(zodziai[i..<min(i + n, zodziai.count)]); i += n
+            let ilgis = zodziai.count - (i + n) <= prijungtiLikuti ? zodziai.count - i : n
+            let grupe = Array(zodziai[i..<min(i + ilgis, zodziai.count)]); i += ilgis
             let paskutine = i >= zodziai.count
             var x = Array(grupe.joined(separator: [" "]))
-            let zvilgsnis = !paskutine && !skyrybos.contains(x.last ?? "")
-            if zvilgsnis { x += [" "] + zodziai[i] }
+            var konteksto = 0
+            if !paskutine && !skyrybos.contains(x.last ?? "") {
+                for z in zodziai[i..<min(i + max(1, zvilgsnioZodziai), zodziai.count)] {
+                    x += [" "] + z; konteksto += 1
+                    if skyrybos.contains(z.last ?? "") { break }
+                }
+            }
+            let zvilgsnis = konteksto > 0
             let gg = Gabalas(fonemos: x, sakinioGalas: paskutine && g.sakinioGalas)
             var y: [Float] = []
             try srautuVienas(gg, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas,
-                             zvilgsnis: zvilgsnis) { y += $0 }
+                             konteksto: konteksto) { y += $0 }
             if zvilgsnis {
                 let k = min(y.count, Int(Double(sampleRate) * kirpimoNuolydis))
                 for j in 0..<k { y[y.count - k + j] *= Float(k - j) / Float(k) }
             }
             if let a = y.firstIndex(where: { abs($0) > slenkstis }) { y.removeFirst(max(0, a - atsarga)) }
-            if i > n {
+            if i > grupe.count {
                 let k = min(y.count, Int(Double(sampleRate) * grupesPradziosNuolydis))
                 for j in 0..<k { y[j] *= Float(j) / Float(k) }
             }
             if zvilgsnis {
-                let galas = grupe.last?.last(where: { !["ˈ", "ˌ", "ˋ", "ː", "¹"].contains($0) })
-                let tarpas = galas == "s" ? tarpasPoS : tarpasTarpGrupiu
+                let galas = grupe.last?.last(where: { !["ˈ", "ˌ", "ˋ", "¹", ".", ",", "!", "?", ":", ";"].contains($0) })
+                let tarpas = galas == "s" ? tarpasPoS : (galas == "u" || galas == "ʊ") ? tarpasPoTrumposU : tarpasTarpGrupiu
                 y += repeatElement(0, count: Int(Double(sampleRate) * tarpas))
             }
             if !y.isEmpty { dalis(y) }
         }
     }
 
-    /// Vienas modelio iškvietimas. Jei `zvilgsnis` — paskutinis žodis yra tik kontekstas: banga
+    /// Vienas modelio iškvietimas. Paskutiniai `konteksto` žodžiai yra tik kontekstas: banga
     /// gaminama tik iki tarpo prieš jį (kadrų tikslumu), o pauzės gale nėra.
     private func srautuVienas(_ g: Gabalas, greitis: Float, tonas: Float, atsaukimas: Atsaukimas?,
-                              zvilgsnis: Bool, dalis: ([Float]) -> Void) throws {
+                              konteksto: Int, dalis: ([Float]) -> Void) throws {
+        let zvilgsnis = konteksto > 0
         guard let srautas else { return }
         let greitis = greitis.isFinite ? min(max(greitis, 0.4), 3) : 1
         let modelioGreitis = min(greitis, maksModelioGreitis)
@@ -770,11 +784,14 @@ public final class IngutesBalsas {
             nuo = min(p.kadrai, Int(p.trukmes[..<(2 + 2 * priesdelis.count)].reduce(0, +)))
         }
         var pab = p.kadrai
-        if zvilgsnis, p.trukmes.count == ids.count, let tarpas = ids.lastIndex(where: { idSimboliai[$0] == " " }) {
+        let tarpai = ids.indices.filter { idSimboliai[ids[$0]] == " " }
+        if zvilgsnis, p.trukmes.count == ids.count, tarpai.count >= konteksto {
+            let tarpas = tarpai[tarpai.count - konteksto]
             var riba = p.trukmes[..<tarpas].reduce(0, +) + p.trukmes[tarpas] * min(kirptiTarpoDalis, 1)
             if kirptiTarpoDalis >= 1, tarpas + 1 < p.trukmes.count { riba += p.trukmes[tarpas + 1] }
             pab = min(p.kadrai, max(nuo + 1, Int(riba.rounded())))
-            if let t = fonemos.lastIndex(of: " ") { fonemos = Array(fonemos[..<t]) }
+            let ft = fonemos.indices.filter { fonemos[$0] == " " }
+            if ft.count >= konteksto { fonemos = Array(fonemos[..<ft[ft.count - konteksto]]) }
         }
         let dalys: [Range<Int>] = pab - nuo > 2 * srautoPirmas
             ? [nuo..<(nuo + srautoPirmas), (nuo + srautoPirmas)..<pab] : [nuo..<pab]
