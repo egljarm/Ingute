@@ -239,7 +239,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
 
     public override var speechVoices: [AVSpeechSynthesisProviderVoice] {
         get {
-            // Trys variantai — trys balsai iOS sąraše (žr. Modelis.swift). Kai kurios programos
+            // Kiekvienas variantas — atskiras balsas iOS sąraše (žr. Modelis.swift). Kai kurios programos
             // (pvz. Voice Dream Reader) balsų be lyties nerodo, todėl visi — moteriški.
             Modelis.allCases.map { m in
                 let balsas = AVSpeechSynthesisProviderVoice(name: m.vardas, identifier: m.teikejoID,
@@ -256,6 +256,13 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         balsoLock.lock()
         defer { balsoLock.unlock() }
         if let b = balsas, balsoModelis == modelis { return b }
+        // Tie patys modelio failai (skiriasi tik grupavimas) — modelio iš naujo nekrauname.
+        if let b = balsas, let buvo = balsoModelis, buvo.katalogas == modelis.katalogas {
+            b.grupemisPoZodzius = modelis.grupemisPoZodzius
+            balsoModelis = modelis
+            paskutinisModelis = modelis
+            return b
+        }
         // Atmintyje laikomas tik vienas modelis: perjungus balsą, senasis paleidžiamas.
         balsas = nil
         balsoModelis = nil
@@ -268,6 +275,7 @@ public final class IngutesBalsasAU: AVSpeechSynthesisProviderAudioUnit {
         // 4 — 56 ms iki pirmo garso. Telefone tik 2 greiti branduoliai; daugiau gijų beveik
         // nepadeda, o bateriją naudoja labiau.
         let b = try IngutesBalsas(modeliuKatalogas: katalogas, gijos: 2)
+        b.grupemisPoZodzius = modelis.grupemisPoZodzius
         b.pauzePoSakinio = 0.07
         b.pauzeTarpGabalu = 0
         b.pauzePoKablelio = 0.1

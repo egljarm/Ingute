@@ -7,18 +7,25 @@ import Foundation
 
 public enum Modelis: String, CaseIterable {
     case originalas
+    /// Tas pats modelis, bet frazė kuriama grupėmis po kelis žodžius (Eglė, 2026-12-04).
+    case grupemis
 
     /// Pakatalogis plėtinio Modeliai kataloge („“ — pačiame Modeliai).
     public var katalogas: String { "" }
 
     /// Balso vardas iOS balsų sąraše.
-    public var vardas: String { "Ingutė" }
+    public var vardas: String { self == .grupemis ? "Ingutė grupėmis" : "Ingutė" }
 
     /// Balso ID, kurį plėtinys perduoda iOS.
-    public var teikejoID: String { IngutesBalsas.teikejoBalsoID }
+    public var teikejoID: String { self == .grupemis ? IngutesBalsas.teikejoBalsoID + ".grupes" : IngutesBalsas.teikejoBalsoID }
 
-    /// Kurį variantą iOS prašo pagal balso ID — dabar visada originalas (ir seniems bandymų ID).
-    public static func pagalID(_ id: String) -> Modelis { .originalas }
+    /// Po kiek žodžių kuriama grupėmis (0 — visa frazė iš karto).
+    public var grupemisPoZodzius: Int { self == .grupemis ? 3 : 0 }
+
+    /// Kurį variantą iOS prašo pagal balso ID (seni bandymų ID — originalas).
+    public static func pagalID(_ id: String) -> Modelis {
+        id.hasSuffix(Modelis.grupemis.teikejoID) ? .grupemis : .originalas
+    }
 
     public func katalogasIn(_ modeliai: URL) -> URL { modeliai }
 }
