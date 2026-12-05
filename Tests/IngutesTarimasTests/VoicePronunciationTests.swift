@@ -106,6 +106,10 @@ final class VoicePronunciationTests: XCTestCase {
         XCTAssertTrue(ipa("Visi juos vadino maniakais.").contains("manʲijˌakais"))   // Eglė: maniakais_B
         XCTAssertTrue(ipa("Tai akivaizdu, kad taip.").contains("akʲiva¹izdˈu"))   // Eglė: akivaizdu_D
         XCTAssertTrue(ipa("Su senais draugais.").contains("senaˋɪs"))   // Eglė: senais_D
+        for (z, f) in [("pamoką", "ˈpamoːkaː"), ("keiktis", "ˈkʲeɑɪktʲis"), ("kalė", "kaˈɭee"), ("teliko", "ˋtʲeɭɪkoː"),
+                       ("jobtvaimat", "joːptˋvaimaːaːt"), ("pydarai", "ˈppʲiːdarai"), ("pyderastas", "pʲiːdʲeˈraːstas")] {
+            XCTAssertTrue(ipa("Tu \(z) ten.").contains(f), z)   // Eglės užrašai, 2026-12-05
+        }
         XCTAssertTrue(ipa("Tai geriausias draugas.").contains("ɡeˈrʲeu¹ses"))   // Eglė: geriausias_F
         XCTAssertTrue(ipa("Turiu trylika.").contains("tə¹rˈiːɭɪka"))
         XCTAssertEqual(p.phonemize("iPhone'ui"), p.phonemize("aifonui"))
