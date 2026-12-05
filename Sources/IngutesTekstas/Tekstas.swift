@@ -62,7 +62,7 @@ public enum SSML {
         "left brace": "kairysis riestinis skliaustas", "right brace": "dešinysis riestinis skliaustas",
         "slash": "pasvirasis brūkšnys", "backslash": "atvirkštinis pasvirasis brūkšnys",
         "vertical bar": "vertikali linija", "pipe": "vertikali linija",
-        "at sign": "eta", "ampersand": "ir ženklas", "asterisk": "žvaigždutė",
+        "at": "eta", "at sign": "eta", "ampersand": "ir ženklas", "asterisk": "žvaigždutė",
         "underscore": "apatinis brūkšnys", "plus": "pliusas", "equals": "lygu", "equal sign": "lygu",
         "percent": "procentas", "dollar": "doleris", "dollar sign": "doleris", "euro": "euras", "euro sign": "euras",
         "number sign": "grotelės", "hash": "grotelės", "tilde": "tildė", "caret": "stogelis",
@@ -70,6 +70,16 @@ public enum SSML {
         "new line": "nauja eilutė", "newline": "nauja eilutė", "tab": "tabuliacija",
         "bullet": "ženkliukas", "degree": "laipsnis", "degrees": "laipsnis",
         "grave accent": "kairinis kirtis", "acute accent": "dešininis kirtis",
+        // VoiceOver kai kuriuos ženklus atsiunčia pačius, be pavadinimo, o tarimas juos išmeta (tyla).
+        "#": "grotelės", "*": "žvaigždutė", "@": "eta", "&": "ir ženklas", "%": "procentas", "$": "doleris",
+        "€": "euras", "+": "pliusas", "=": "lygu", "/": "pasvirasis brūkšnys", "\\": "atvirkštinis pasvirasis brūkšnys",
+        "_": "apatinis brūkšnys", "~": "tildė", "^": "stogelis", "<": "mažiau", ">": "daugiau", "|": "vertikali linija",
+        "(": "kairysis skliaustas", ")": "dešinysis skliaustas", "[": "kairysis laužtinis skliaustas",
+        "]": "dešinysis laužtinis skliaustas", "{": "kairysis riestinis skliaustas", "}": "dešinysis riestinis skliaustas",
+        ",": "kablelis", ".": "taškas", "?": "klaustukas", "!": "šauktukas", ":": "dvitaškis", ";": "kabliataškis",
+        "-": "brūkšnelis", "–": "brūkšnys", "—": "ilgas brūkšnys", "'": "apostrofas", "’": "apostrofas",
+        "\"": "kabutės", "„": "kabutės", "“": "kabutės", "”": "kabutės", "…": "daugtaškis", "°": "laipsnis",
+        "§": "paragrafas", "•": "ženkliukas",
     ]
 
     public static func lietuviskasZenkloVardas(_ tekstas: String) -> String? {

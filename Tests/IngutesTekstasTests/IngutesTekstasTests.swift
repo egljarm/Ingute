@@ -95,6 +95,11 @@ final class IngutesTekstasTests: XCTestCase {
         XCTAssertEqual(SSML.lietuviskasZenkloVardas("Period"), "taškas")
         XCTAssertNil(SSML.lietuviskasZenkloVardas("The period ended."))
         XCTAssertNil(SSML.lietuviskasZenkloVardas("and"))
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("at"), "eta")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("#"), "grotelės")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("*"), "žvaigždutė")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("@"), "eta")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("\\"), "atvirkštinis pasvirasis brūkšnys")
         XCTAssertNil(SSML.lietuviskasZenkloVardas("kablelis"))
     }
 }
