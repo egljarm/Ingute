@@ -108,6 +108,10 @@ public final class IngutesBalsas {
     /// („vakaˌrais“ → „vakarɐˋɪs“), kitaip po `kirtisPoPradziosR` a prieš r ištįsta („vakÁrais“).
     /// Eglė: rais_D, vakarais_D_trumpa_i_a_redukuota, 2026-12-05.
     public var galineRaiKirtisAntI = true
+    /// Pavienė raidė „ė“ (rašant, po raidę): „ˈeeeː“ ir 60 ms garso įėjimas bei užgesimas — kitaip ji
+    /// trumpa ir staigi („kaip šikti norėdama“). Eglė: e_raide_D_pilnesne + e_raide_D_fade_60_ms, 2026-12-05.
+    public var pavieneE = true
+    static let pavienesEFonemos = ["ˈ", "e", "e", "e", "ː", "."]
     /// r po sprogstamojo priebalsio žodžio viduryje („inʲtʲeɡˈruotas“, „pabˈrʲeeʒee“, „aɡˌrastas“): kirčio ženklas
     /// perkeliamas už r, o tarp priebalsio ir r įterpiamas ne ilgesnis už kadrą „ə“. Tarp balsių modelis r
     /// taria su aiškiu liežuvio dūžiu (garso įdubimas 0,05 „karas“), po priebalsio beveik be jo (0,16–0,35);
@@ -178,10 +182,13 @@ public final class IngutesBalsas {
     public struct Gabalas {
         public let fonemos: [String]
         public let sakinioGalas: Bool
+        /// Garso įėjimas ir užgesimas sekundėmis (0 — be jo). Žr. `pavieneE`.
+        public let svelninimas: Float
 
-        public init(fonemos: [String], sakinioGalas: Bool) {
+        public init(fonemos: [String], sakinioGalas: Bool, svelninimas: Float = 0) {
             self.fonemos = fonemos
             self.sakinioGalas = sakinioGalas
+            self.svelninimas = svelninimas
         }
     }
 
@@ -190,6 +197,9 @@ public final class IngutesBalsas {
     public func gabalai(_ tekstas: String, maksID: Int = 100, maksPirmoID: Int? = nil) -> [Gabalas] {
         var rez: [Gabalas] = []
         let paprastas = SSML.paprastasTekstas(tekstas, islaikytiPastraipas: tolygesnisSkaitymas)
+        if pavieneE, paprastas.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "ė" {
+            return [Gabalas(fonemos: Self.pavienesEFonemos, sakinioGalas: true, svelninimas: 0.06)]
+        }
         for var sakinys in tarimas.phonemize(SSML.lietuviskasZenkloVardas(paprastas) ?? paprastas) {
             if ilgintiVienoZodzioBalsi { sakinys = Self.ilginkPavieniusZodzius(sakinys) }
             let dalys = skaidytiUzrasusTiesKableliais ? Self.uzrasoDalys(sakinys) : [sakinys]
@@ -725,6 +735,13 @@ public final class IngutesBalsas {
     /// Kaip `garsas`, bet ilgesnį gabalą atiduoda dalimis: pirmą — vos pagaminus jo bangą.
     public func garsasSrautu(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil,
                              dalis: ([Float]) -> Void) throws {
+        if g.svelninimas > 0 {
+            let be = Gabalas(fonemos: g.fonemos, sakinioGalas: g.sakinioGalas)
+            var y: [Float] = []
+            try garsasSrautu(be, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) { y += $0 }
+            dalis(Self.svelnink(y, sekundes: g.svelninimas, sampleRate: sampleRate))
+            return
+        }
         guard srautas != nil else { dalis(try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas)); return }
         let n = grupemisPoZodzius
         var zodziai: [[String]] = [[]]
@@ -864,10 +881,20 @@ public final class IngutesBalsas {
         }
     }
 
+    /// Tiesinis įėjimas ir kvadratinis užgesimas (Bandymai/e_raide_D_fade_60_ms).
+    static func svelnink(_ y: [Float], sekundes: Float, sampleRate: Int) -> [Float] {
+        var z = y
+        let n = Int(Float(sampleRate) * sekundes)
+        guard n > 0 else { return z }
+        for i in 0..<min(n, z.count) { z[i] *= Float(i) / Float(n) }
+        for i in 0..<min(n, z.count) { let w = Float(i) / Float(n); z[z.count - 1 - i] *= w * w }
+        return z
+    }
+
     /// Vieno gabalo garsas (float32, mono, `sampleRate`) su tyla gale.
     /// - Parameter tonas: balso aukštis (1 — įprastas; VoiceOver'io aukščio slankiklis), 0,7–1,4.
     public func garsas(_ g: Gabalas, greitis: Float = 1, tonas: Float = 1, atsaukimas: Atsaukimas? = nil) throws -> [Float] {
-        guard srautas != nil else { return try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) }
+        guard srautas != nil || g.svelninimas > 0 else { return try garsasVisas(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) }
         var y: [Float] = []
         try garsasSrautu(g, greitis: greitis, tonas: tonas, atsaukimas: atsaukimas) { y += $0 }
         return y

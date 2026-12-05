@@ -108,6 +108,15 @@ final class PavieniaiZodziaiTests: XCTestCase {
         XCTAssertEqual(IngutesBalsas.tvirtapradisAU(f("ˈjaunas")).joined(), "ˈjaːʊnas")
     }
 
+    func testSvelninimas() {   // Eglė: e_raide_D_fade_60_ms
+        let y = IngutesBalsas.svelnink(Array(repeating: 1, count: 100), sekundes: 0.1, sampleRate: 100)
+        XCTAssertEqual(y.count, 100)
+        XCTAssertEqual(y[0], 0)
+        XCTAssertEqual(y[99], 0)
+        XCTAssertEqual(y[5], 0.5, accuracy: 0.001)   // 10 ėminių įėjimas
+        XCTAssertEqual(IngutesBalsas.svelnink([1, 1], sekundes: 0, sampleRate: 100), [1, 1])
+    }
+
     func testGalineRaiKirtisAntI() {
         func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
         func k(_ x: String) -> String { IngutesBalsas.galineRaiKirtisAntI(f(x)).joined() }
