@@ -189,7 +189,8 @@ public final class IngutesBalsas {
     /// `maksPirmoID` riboja tik pirmą viso teksto gabalą, kad garsas prasidėtų greičiau.
     public func gabalai(_ tekstas: String, maksID: Int = 100, maksPirmoID: Int? = nil) -> [Gabalas] {
         var rez: [Gabalas] = []
-        for var sakinys in tarimas.phonemize(SSML.paprastasTekstas(tekstas, islaikytiPastraipas: tolygesnisSkaitymas)) {
+        let paprastas = SSML.paprastasTekstas(tekstas, islaikytiPastraipas: tolygesnisSkaitymas)
+        for var sakinys in tarimas.phonemize(SSML.lietuviskasZenkloVardas(paprastas) ?? paprastas) {
             if ilgintiVienoZodzioBalsi { sakinys = Self.ilginkPavieniusZodzius(sakinys) }
             let dalys = skaidytiUzrasusTiesKableliais ? Self.uzrasoDalys(sakinys) : [sakinys]
             for (d, dalis) in dalys.enumerated() {

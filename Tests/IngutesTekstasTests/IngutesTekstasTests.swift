@@ -88,4 +88,13 @@ final class IngutesTekstasTests: XCTestCase {
         // Be maksPirmoID — lygiai taip pat kaip anksčiau.
         XCTAssertEqual(Skaidymas.gabalai(f, maksID: 61), Skaidymas.gabalai(f, maksID: 61, maksPirmoID: nil))
     }
+
+    func testAngliskiZenkluVardai() {   // Mac VoiceOver angliškas — Eglė, 2026-12-05
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("comma"), "kablelis")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas(" Question mark "), "klaustukas")
+        XCTAssertEqual(SSML.lietuviskasZenkloVardas("Period"), "taškas")
+        XCTAssertNil(SSML.lietuviskasZenkloVardas("The period ended."))
+        XCTAssertNil(SSML.lietuviskasZenkloVardas("and"))
+        XCTAssertNil(SSML.lietuviskasZenkloVardas("kablelis"))
+    }
 }

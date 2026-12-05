@@ -42,6 +42,41 @@ public enum SSML {
         return dalys.joined(separator: " ")
     }
 
+    /// Mac sistema angliška (lietuvių macOS neturi), tad VoiceOver rašant ženklą Ingutei atsiunčia jo
+    /// anglišką pavadinimą („comma“, „question mark“). Kai visa užklausa — vien toks pavadinimas,
+    /// grąžinamas lietuviškas. Įprastas tekstas su žodžiu „period“ neliečiamas. Eglė, 2026-12-05.
+    static let zenkluVardai: [String: String] = [
+        "comma": "kablelis", "period": "taškas", "full stop": "taškas", "dot": "taškas",
+        "question mark": "klaustukas", "exclamation mark": "šauktukas", "exclamation point": "šauktukas",
+        "exclam": "šauktukas", "colon": "dvitaškis", "semicolon": "kabliataškis",
+        "hyphen": "brūkšnelis", "dash": "brūkšnys", "en dash": "brūkšnys", "em dash": "ilgas brūkšnys",
+        "minus": "minusas", "apostrophe": "apostrofas", "single quote": "apostrofas",
+        "right single quote": "apostrofas", "left single quote": "apostrofas",
+        "quote": "kabutės", "double quote": "kabutės", "quotation mark": "kabutės",
+        "left double quote": "kairiosios kabutės", "right double quote": "dešiniosios kabutės",
+        "left quote": "kairiosios kabutės", "right quote": "dešiniosios kabutės",
+        "left paren": "kairysis skliaustas", "right paren": "dešinysis skliaustas",
+        "left parenthesis": "kairysis skliaustas", "right parenthesis": "dešinysis skliaustas",
+        "open paren": "kairysis skliaustas", "close paren": "dešinysis skliaustas",
+        "left bracket": "kairysis laužtinis skliaustas", "right bracket": "dešinysis laužtinis skliaustas",
+        "left brace": "kairysis riestinis skliaustas", "right brace": "dešinysis riestinis skliaustas",
+        "slash": "pasvirasis brūkšnys", "backslash": "atvirkštinis pasvirasis brūkšnys",
+        "vertical bar": "vertikali linija", "pipe": "vertikali linija",
+        "at sign": "eta", "ampersand": "ir ženklas", "asterisk": "žvaigždutė",
+        "underscore": "apatinis brūkšnys", "plus": "pliusas", "equals": "lygu", "equal sign": "lygu",
+        "percent": "procentas", "dollar": "doleris", "dollar sign": "doleris", "euro": "euras", "euro sign": "euras",
+        "number sign": "grotelės", "hash": "grotelės", "tilde": "tildė", "caret": "stogelis",
+        "less than": "mažiau", "greater than": "daugiau", "ellipsis": "daugtaškis", "space": "tarpas",
+        "new line": "nauja eilutė", "newline": "nauja eilutė", "tab": "tabuliacija",
+        "bullet": "ženkliukas", "degree": "laipsnis", "degrees": "laipsnis",
+        "grave accent": "kairinis kirtis", "acute accent": "dešininis kirtis",
+    ]
+
+    public static func lietuviskasZenkloVardas(_ tekstas: String) -> String? {
+        let raktas = tekstas.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return zenkluVardai[raktas]
+    }
+
     static func issifruok(_ s: String) -> String {
         guard s.contains("&") else { return s }
         var out = ""
