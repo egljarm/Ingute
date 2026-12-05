@@ -104,6 +104,9 @@ public final class IngutesBalsas {
     /// prieš r, tylus uždarymas atitenka ženklui, o r iškart tampa balsiška — be liežuvio dūžio („šis ūbas“).
     /// Pamatuota 2026-11-28 (rūbas, ratas, rankos vs. raktu). Eglė: Bandymai/rk_B.
     public var kirtisPoPradziosR = true
+    /// Žodžio galas „-rai“/„-rais“ po balsio su kirčiu gale: ženklas dedamas ant i („vakaˌrais“ →
+    /// „vakaraˋis“), kitaip po `kirtisPoPradziosR` a prieš r ištįsta („vakÁrais“). Eglė: rais_D, 2026-12-05.
+    public var galineRaiKirtisAntI = true
     /// r po sprogstamojo priebalsio žodžio viduryje („inʲtʲeɡˈruotas“, „pabˈrʲeeʒee“, „aɡˌrastas“): kirčio ženklas
     /// perkeliamas už r, o tarp priebalsio ir r įterpiamas ne ilgesnis už kadrą „ə“. Tarp balsių modelis r
     /// taria su aiškiu liežuvio dūžiu (garso įdubimas 0,05 „karas“), po priebalsio beveik be jo (0,16–0,35);
@@ -427,6 +430,25 @@ public final class IngutesBalsas {
     }
 
     /// Žr. `kirtisPoPradziosR`.
+    /// Žr. `galineRaiKirtisAntI`.
+    static func galineRaiKirtisAntI(_ f: [String]) -> [String] {
+        let balsiai: Set<String> = ["a", "e", "i", "o", "u", "ɪ", "ʊ", "ɑ", "æ", "ː"]
+        let ribos: Set<String> = [" ", "^", "$", ".", ",", "!", "?", ":", ";", "-"]
+        var r = f
+        var i = 1
+        while i + 3 < r.count {
+            if r[i] == "ˌ", balsiai.contains(r[i - 1]), r[i + 1] == "r", r[i + 2] == "a", r[i + 3] == "i" {
+                var j = i + 4
+                if j < r.count, r[j] == "s" { j += 1 }
+                if j == r.count || ribos.contains(r[j]) {
+                    r.replaceSubrange(i...(i + 3), with: ["r", "a", "ˋ", "i"])
+                }
+            }
+            i += 1
+        }
+        return r
+    }
+
     static func kirtisPoPradziosR(_ f: [String]) -> [String] {
         let kirciai: Set<String> = ["ˈ", "ˌ", "ˋ"]
         var r = f
@@ -769,6 +791,7 @@ public final class IngutesBalsas {
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
+        if galineRaiKirtisAntI { fonemos = Self.galineRaiKirtisAntI(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
         if rPoPriebalsio { fonemos = Self.rPoPriebalsio(fonemos) }
         let zym = Self.trukmiuZymes(fonemos)
@@ -859,6 +882,7 @@ public final class IngutesBalsas {
         if kietaTDPriesL { fonemos = Self.kietaTDPriesL(fonemos) }
         if rZodzioPradzioje { fonemos = Self.rZodzioPradzioje(fonemos) }
         if galineEUzdaresne { fonemos = Self.galineEUzdaresne(fonemos) }
+        if galineRaiKirtisAntI { fonemos = Self.galineRaiKirtisAntI(fonemos) }
         if kirtisPoPradziosR { fonemos = Self.kirtisPoPradziosR(fonemos) }
         if rPoPriebalsio { fonemos = Self.rPoPriebalsio(fonemos) }
         fonemos = Self.trukmiuZymes(fonemos).fonemos
