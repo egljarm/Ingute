@@ -104,8 +104,9 @@ public final class IngutesBalsas {
     /// prieš r, tylus uždarymas atitenka ženklui, o r iškart tampa balsiška — be liežuvio dūžio („šis ūbas“).
     /// Pamatuota 2026-11-28 (rūbas, ratas, rankos vs. raktu). Eglė: Bandymai/rk_B.
     public var kirtisPoPradziosR = true
-    /// Žodžio galas „-rai“/„-rais“ po balsio su kirčiu gale: ženklas dedamas ant i („vakaˌrais“ →
-    /// „vakaraˋis“), kitaip po `kirtisPoPradziosR` a prieš r ištįsta („vakÁrais“). Eglė: rais_D, 2026-12-05.
+    /// Žodžio galas „-rai“/„-rais“ po balsio su kirčiu gale: ženklas dedamas ant trumpos i, a redukuojama
+    /// („vakaˌrais“ → „vakarɐˋɪs“), kitaip po `kirtisPoPradziosR` a prieš r ištįsta („vakÁrais“).
+    /// Eglė: rais_D, vakarais_D_trumpa_i_a_redukuota, 2026-12-05.
     public var galineRaiKirtisAntI = true
     /// r po sprogstamojo priebalsio žodžio viduryje („inʲtʲeɡˈruotas“, „pabˈrʲeeʒee“, „aɡˌrastas“): kirčio ženklas
     /// perkeliamas už r, o tarp priebalsio ir r įterpiamas ne ilgesnis už kadrą „ə“. Tarp balsių modelis r
@@ -441,7 +442,7 @@ public final class IngutesBalsas {
                 var j = i + 4
                 if j < r.count, r[j] == "s" { j += 1 }
                 if j == r.count || ribos.contains(r[j]) {
-                    r.replaceSubrange(i...(i + 3), with: ["r", "a", "ˋ", "i"])
+                    r.replaceSubrange(i...(i + 3), with: ["r", "ɐ", "ˋ", "ɪ"])
                 }
             }
             i += 1

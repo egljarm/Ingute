@@ -111,9 +111,9 @@ final class PavieniaiZodziaiTests: XCTestCase {
     func testGalineRaiKirtisAntI() {
         func f(_ x: String) -> [String] { x.unicodeScalars.map { String($0) } }
         func k(_ x: String) -> String { IngutesBalsas.galineRaiKirtisAntI(f(x)).joined() }
-        XCTAssertEqual(k("vakaˌrais ˌmʲes"), "vakaraˋis ˌmʲes")   // rais_D
-        XCTAssertEqual(k("ɡeˌrais."), "ɡeraˋis.")
-        XCTAssertEqual(k("vakaˌrai"), "vakaraˋi")
+        XCTAssertEqual(k("vakaˌrais ˌmʲes"), "vakarɐˋɪs ˌmʲes")   // vakarais_D
+        XCTAssertEqual(k("ɡeˌrais."), "ɡerɐˋɪs.")
+        XCTAssertEqual(k("vakaˌrai"), "vakarɐˋɪ")
         XCTAssertEqual(k("tʲɪˌkrai"), "tʲɪˌkrai")        // po priebalsio — neliečiama
         XCTAssertEqual(k("ˌraitas"), "ˌraitas")           // ne žodžio galas
     }
