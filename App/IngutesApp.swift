@@ -145,11 +145,12 @@ struct ApieLangas: View {
 
                 Atribucijos: Reginutė (lt_LT-reginute1-medium, CC BY 4.0); LIEPA garsynas (Vilniaus universitetas su partneriais, CC BY 4.0); kirčių žodynas iš Arūno Smaliuko g2p-lt-lexicon (CC BY 4.0) ir LIEPA anotacijų.
 
-                Programa: GPL-3.0. Tarimas — eSpeak NG (GPL-3.0) ir Ingutės kirčių žodynas. ONNX Runtime — MIT.
+                Programa: GPL-3.0, visas jos kodas viešas GitHub'e. Tarimas — eSpeak NG (GPL-3.0) ir Ingutės kirčių žodynas. ONNX Runtime — MIT.
                 """)
             }
             Section {
                 NavigationLink("Visa balso licencija") { LicencijosLangas() }
+                Link("Programos kodas GitHub'e", destination: URL(string: "https://github.com/egljarm/Ingute")!)
             }
         }
         .navigationTitle("Apie")
